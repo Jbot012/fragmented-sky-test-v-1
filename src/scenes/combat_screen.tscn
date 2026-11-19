@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://0p1ykphc5dka" path="res://assets/blender/sword_test_uv_uwrap.glb" id="4_sword_model"]
 [ext_resource type="PackedScene" uid="uid://dubdoyldsbr0q" path="res://assets/blender/lantern_final.glb" id="5_lantern_model"]
 [ext_resource type="Shader" path="res://src/shaders/weapon_pixelate.gdshader" id="6_weapon_pixelate"]
+[ext_resource type="Script" path="res://src/scripts/shadow_motes.gd" id="7_shadow_motes"]
 
 [sub_resource type="Gradient" id="Gradient_dark"]
 offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
@@ -153,6 +154,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_dark")
+
+[node name="ShadowMotes" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_shadow_motes")
 
 [node name="ClawMarks" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
