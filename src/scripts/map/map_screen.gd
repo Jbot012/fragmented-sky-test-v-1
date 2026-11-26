@@ -62,6 +62,9 @@ func _on_node_pressed(node: MapNodeData) -> void:
 	if not run.visit(node):
 		return
 	_refresh(run)
+	if node.type == MapNodeData.Type.RANDOM:
+		if EncounterFlow.launch_random(get_tree(), "res://src/scenes/map_screen.tscn"):
+			return
 	_focus(node)
 
 

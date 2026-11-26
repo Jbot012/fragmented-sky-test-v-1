@@ -25,3 +25,7 @@ func _on_map_pressed() -> void:
 
 func _on_combat_pressed() -> void:
 	get_tree().change_scene_to_file("res://src/scenes/combat_screen.tscn")
+
+
+func _on_npc_encounter_pressed() -> void:
+	EncounterFlow.launch_test(get_tree())

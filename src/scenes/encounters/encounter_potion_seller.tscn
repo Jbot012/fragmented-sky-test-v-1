@@ -1,0 +1,224 @@
+[gd_scene load_steps=9 format=3 uid="uid://d1ehi7em8tdof"]
+
+[ext_resource type="Script" uid="uid://c3y4kk50v8lvi" path="res://src/scripts/encounters/encounter_potion_seller.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://src/scenes/encounters/encounter_option.tscn" id="2_option"]
+[ext_resource type="Texture2D" uid="uid://i6umxd0030hi" path="res://assets/random_encounters/potion_seller/Opt_1.png" id="3_opt1"]
+[ext_resource type="Texture2D" uid="uid://dwl8pnbaltuw0" path="res://assets/random_encounters/potion_seller/Opt_2.png" id="4_opt2"]
+[ext_resource type="Texture2D" uid="uid://cdud8a5wy4ynq" path="res://assets/random_encounters/potion_seller/Opt_3.png" id="5_opt3"]
+[ext_resource type="FontFile" path="res://assets/fonts/IMFellEnglish-Regular.ttf" id="6_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_bubble"]
+bg_color = Color(0.105882, 0.0705882, 0.14902, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.776471, 0.631373, 0.941176, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+shadow_color = Color(0.0196078, 0.0117647, 0.0313726, 0.8)
+shadow_size = 5
+shadow_offset = Vector2(6, 6)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_inner"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.290196, 0.207843, 0.376471, 1)
+anti_aliasing = false
+
+[node name="EncounterPotionSeller" type="Control" unique_id=566977881]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1065642329]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0431373, 0.027451, 0.0627451, 1)
+
+[node name="Floor" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.0862745, 0.0627451, 0.12549, 1)
+
+[node name="FloorEdge" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -52.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.2, 0.137255, 0.290196, 1)
+
+[node name="SellerShadow" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -472.0
+offset_top = -46.0
+offset_right = -112.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Shape" type="Polygon2D" parent="SellerShadow"]
+polygon = PackedVector2Array(48, 0, 312, 0, 312, 6, 336, 6, 336, 12, 348, 12, 348, 30, 336, 30, 336, 36, 312, 36, 312, 42, 48, 42, 48, 36, 24, 36, 24, 30, 12, 30, 12, 12, 24, 12, 24, 6, 48, 6)
+color = Color(0.0156863, 0.00784314, 0.0235294, 0.55)
+
+[node name="SellerStage" type="Control" parent="." unique_id=336951489]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -578.0
+offset_top = -440.0
+offset_right = -40.0
+offset_bottom = 0.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Seller" type="AnimatedSprite2D" parent="SellerStage" unique_id=1584051430]
+unique_name_in_owner = true
+texture_filter = 2
+centered = false
+
+[node name="Options" type="VBoxContainer" parent="." unique_id=1512903714]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 164.0
+offset_right = 544.0
+offset_bottom = 536.0
+theme_override_constants/separation = 14
+
+[node name="Option1" parent="Options" unique_id=545174252 instance=ExtResource("2_option")]
+unique_name_in_owner = true
+layout_mode = 2
+question_text = "Buy one random potion for 50 gold."
+icon_texture = ExtResource("3_opt1")
+
+[node name="Option2" parent="Options" unique_id=1529188312 instance=ExtResource("2_option")]
+unique_name_in_owner = true
+layout_mode = 2
+question_text = "Buy two random potions for 100 gold."
+icon_texture = ExtResource("4_opt2")
+stacked = true
+option_index = 1
+
+[node name="Option3" parent="Options" unique_id=1885821814 instance=ExtResource("2_option")]
+unique_name_in_owner = true
+layout_mode = 2
+question_text = "Take one random potion for free."
+icon_texture = ExtResource("5_opt3")
+option_index = 2
+
+[node name="Title" type="Label" parent="." unique_id=85202773]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 40.0
+offset_top = 8.0
+offset_right = -40.0
+offset_bottom = 84.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.937255, 0.905882, 0.847059, 1)
+theme_override_colors/font_shadow_color = Color(0.0196078, 0.0117647, 0.0313726, 0.7)
+theme_override_colors/font_outline_color = Color(0.0392157, 0.027451, 0.0627451, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_constants/outline_size = 5
+theme_override_constants/shadow_outline_size = 0
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 52
+text = "Care to Take a Peak??"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DialogBubble" type="Control" parent="." unique_id=924321878]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -502.0
+offset_top = 86.0
+offset_right = -72.0
+offset_bottom = 208.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="BubblePanel" type="Panel" parent="DialogBubble" unique_id=1702868880]
+layout_mode = 0
+offset_right = 430.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_bubble")
+
+[node name="TailBorder" type="Polygon2D" parent="DialogBubble" unique_id=461517479]
+position = Vector2(269, 98)
+polygon = PackedVector2Array(0, 0, 36, 0, 36, 6, 30, 6, 30, 12, 24, 12, 24, 18, 12, 18, 12, 12, 6, 12, 6, 6, 0, 6)
+color = Color(0.776471, 0.631373, 0.941176, 1)
+
+[node name="TailFill" type="Polygon2D" parent="DialogBubble" unique_id=1158668002]
+position = Vector2(269, 98)
+polygon = PackedVector2Array(3, 3, 33, 3, 33, 6, 27, 6, 27, 12, 21, 12, 21, 15, 15, 15, 15, 12, 9, 12, 9, 6, 3, 6)
+color = Color(0.105882, 0.0705882, 0.14902, 1)
+
+[node name="InnerLine" type="Panel" parent="DialogBubble"]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = 425.0
+offset_bottom = 95.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_inner")
+
+[node name="DialogText" type="RichTextLabel" parent="DialogBubble" unique_id=4747293]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 412.0
+offset_bottom = 94.0
+mouse_filter = 0
+theme_override_colors/default_color = Color(0.929412, 0.901961, 0.862745, 1)
+theme_override_constants/line_separation = 2
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = false
+scroll_active = true
+scroll_following = true
+selection_enabled = false

@@ -1,0 +1,165 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/scripts/encounters/encounter_option.gd" id="1_script"]
+[ext_resource type="Shader" path="res://src/shaders/silhouette_outline.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_silhouette"]
+shader = ExtResource("2_shader")
+shader_parameter/fill_color = Color(0.027451, 0.0196078, 0.0392157, 1)
+shader_parameter/outline_color = Color(0.94902, 0.933333, 0.905882, 1)
+shader_parameter/outline_px = 10.0
+shader_parameter/cutoff = 0.3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_question"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.105882, 0.0705882, 0.14902, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.776471, 0.631373, 0.941176, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+shadow_color = Color(0.0196078, 0.0117647, 0.0313726, 0.75)
+shadow_size = 5
+shadow_offset = Vector2(5, 5)
+anti_aliasing = false
+
+[node name="EncounterOption" type="Control"]
+custom_minimum_size = Vector2(504, 112)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 504.0
+offset_bottom = 112.0
+mouse_filter = 0
+script = ExtResource("1_script")
+
+[node name="Row" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="IconSlot" type="Control" parent="Row"]
+clip_contents = false
+custom_minimum_size = Vector2(150, 112)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="IconB" type="Control" parent="Row/IconSlot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 4.0
+offset_right = 132.0
+offset_bottom = 108.0
+mouse_filter = 2
+pivot_offset = Vector2(52, 52)
+
+[node name="SilhouetteB" type="TextureRect" parent="Row/IconSlot/IconB"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_silhouette")
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarkB" type="Label" parent="Row/IconSlot/IconB"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.960784, 0.945098, 0.917647, 1)
+theme_override_colors/font_outline_color = Color(0.0196078, 0.0117647, 0.0313726, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 56
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IconA" type="Control" parent="Row/IconSlot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 23.0
+offset_top = 4.0
+offset_right = 127.0
+offset_bottom = 108.0
+mouse_filter = 2
+pivot_offset = Vector2(52, 52)
+
+[node name="SilhouetteA" type="TextureRect" parent="Row/IconSlot/IconA"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_silhouette")
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarkA" type="Label" parent="Row/IconSlot/IconA"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.960784, 0.945098, 0.917647, 1)
+theme_override_colors/font_outline_color = Color(0.0196078, 0.0117647, 0.0313726, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 56
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuestionBox" type="PanelContainer" parent="Row"]
+custom_minimum_size = Vector2(338, 76)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_question")
+
+[node name="Question" type="Label" parent="Row/QuestionBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.913725, 0.866667, 0.972549, 1)
+theme_override_constants/line_spacing = 2
+theme_override_font_sizes/font_size = 18
+text = "Option"
+autowrap_mode = 3
+vertical_alignment = 1
