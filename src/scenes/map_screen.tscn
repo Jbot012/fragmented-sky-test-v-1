@@ -59,6 +59,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+clip_contents = true
 script = ExtResource("5_clouds")
 
 [node name="Behind" type="Control" parent="ScrollContainer/MarginContainer/MapCanvas/Atmosphere"]
