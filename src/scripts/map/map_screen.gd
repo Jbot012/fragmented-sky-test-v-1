@@ -3,16 +3,23 @@ extends Control
 
 const NODE_SCENE := preload("res://src/scenes/map_node.tscn")
 const MENU_SCENE := "res://src/scenes/menu.tscn"
+## The map opens at the bottom; start the cracked-sky sequence as the top scrolls in.
+const SKY_TRIGGER_SCROLL := 360.0
 
 @onready var _scroll: ScrollContainer = %ScrollContainer
 @onready var _connections: Control = %Connections
 @onready var _node_layer: Control = %NodeLayer
 @onready var _regenerate_button: Button = %RegenerateButton
+@onready var _cracked_sky: MapCrackedSky = %CrackedSky
+
+var _sky_started := false
 
 
 func _ready() -> void:
 	HandCursor.install()
 	_regenerate_button.pressed.connect(_on_regenerate_pressed)
+	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll_changed)
+	_try_start_sky.call_deferred()
 	_build(MapSession.get_run())
 
 
@@ -79,3 +86,20 @@ func _on_regenerate_pressed() -> void:
 	MapSession.regenerate()
 	_build(MapSession.get_run())
 	_scroll.call_deferred("_snap_to_bottom")
+
+
+func _on_scroll_changed(value: float) -> void:
+	if value <= SKY_TRIGGER_SCROLL:
+		_start_sky()
+
+
+func _try_start_sky() -> void:
+	if _scroll.scroll_vertical <= SKY_TRIGGER_SCROLL:
+		_start_sky()
+
+
+func _start_sky() -> void:
+	if _sky_started:
+		return
+	_sky_started = true
+	_cracked_sky.play()
