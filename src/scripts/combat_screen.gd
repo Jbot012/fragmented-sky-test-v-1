@@ -22,6 +22,7 @@ const CLAW_DIR := "res://assets/Animated hits/Claw_or_Slash/Clawslice-%d.png"
 const CLAW_FRAMES := 6
 const ACTION_FPS := 12.0
 const START_ENERGY := 20
+const INVENTORY_FULL_POPUP_SCENE := preload("res://src/scenes/ui/inventory_full_popup.tscn")
 const LANTERN_GAIN := 3
 const LANTERN_DROP_RADIUS := 180.0
 const LANTERN_GLOW_SECONDS := 0.35
@@ -156,6 +157,7 @@ var _sword_drop_zone_tween: Tween
 var _sword_hovered := false
 var _wrath_player_power := 0
 var _wrath_enemy_power := 0
+var _inventory_popup: CanvasLayer
 var _lantern_dragging := false
 var _lantern_home := Vector2.ZERO
 var _lantern_grab_offset := Vector2.ZERO
@@ -166,6 +168,8 @@ var _lantern_highlight_tween: Tween
 
 func _ready() -> void:
 	HandCursor.install()
+	_inventory_popup = INVENTORY_FULL_POPUP_SCENE.instantiate()
+	add_child(_inventory_popup)
 	slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
 	slime_hp = slime_max_hp
 	_sword_base_position = _sword_pivot.position
@@ -518,9 +522,8 @@ func _build_bag() -> void:
 		style.set_corner_radius_all(3)
 		slot.add_theme_stylebox_override("panel", style)
 		if i < PlayerInventory.items.size():
-			var stack: Dictionary = PlayerInventory.items[i]
-			var id := StringName(stack["id"])
-			var count := int(stack["count"])
+			var slot_data: Dictionary = PlayerInventory.items[i]
+			var id := StringName(slot_data["id"])
 			var btn := Button.new()
 			btn.text = ""
 			btn.flat = true
@@ -530,8 +533,6 @@ func _build_bag() -> void:
 			btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			btn.custom_minimum_size = Vector2(84, 52)
 			btn.tooltip_text = "%s\n%s" % [ItemDB.display_name(id), ItemDB.description(id)]
-			if count > 1:
-				btn.text = "x%d" % count
 			btn.disabled = not _can_use_item(id)
 			btn.pressed.connect(_on_bag_item_pressed.bind(id))
 			slot.add_child(btn)
@@ -574,7 +575,7 @@ func _tick_sky_action() -> void:
 func _on_bag_item_pressed(id: StringName) -> void:
 	if not _can_use_item(id):
 		return
-	if _use_item(id):
+	if await _use_item(id):
 		_tick_sky_action()
 	_build_bag()
 	_update_hud()
@@ -595,7 +596,7 @@ func _use_item(id: StringName) -> bool:
 				return true
 		&"broken_runic_relic":
 			if PlayerInventory.consume_item(id):
-				_apply_broken_relic_effect()
+				await _apply_broken_relic_effect()
 				return true
 		&"fiery_oil":
 			if PlayerInventory.consume_item(id):
@@ -641,7 +642,9 @@ func _apply_broken_relic_effect() -> void:
 		3:
 			var temp_id := ItemDB.random_temp_item_id()
 			if temp_id != &"":
-				PlayerInventory.add_item(temp_id)
+				if not PlayerInventory.add_item(temp_id):
+					if await _inventory_popup.prompt(temp_id):
+						PlayerInventory.add_item(temp_id)
 		4:
 			# Nothing happens.
 			pass
@@ -1022,9 +1025,29 @@ func _show_claw_marks() -> void:
 	if slime_enraged:
 		slime_hp = maxi(slime_hp - 3, 0)
 	_update_hud()
+	_play_player_hit_impact()
 	_claw.show()
 	_claw.play("claw")
 	claw_marks_shown.emit()
+
+
+func _play_player_hit_impact() -> void:
+	# Brief screen shake + impact flash so the hit lands on the player.
+	var base_pos := position
+	var shake := create_tween()
+	shake.tween_property(self, "position", base_pos + Vector2(-14, 6), 0.03)
+	shake.tween_property(self, "position", base_pos + Vector2(12, -8), 0.03)
+	shake.tween_property(self, "position", base_pos + Vector2(-10, 4), 0.03)
+	shake.tween_property(self, "position", base_pos + Vector2(8, -3), 0.03)
+	shake.tween_property(self, "position", base_pos, 0.04)
+	var flash := ColorRect.new()
+	flash.color = Color(1.0, 0.15, 0.12, 0.28)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	var ft := create_tween()
+	ft.tween_property(flash, "color:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	ft.tween_callback(flash.queue_free)
 
 
 func _hide_claw_marks() -> void:
@@ -1041,7 +1064,7 @@ func _show_reward_phase() -> void:
 	busy = true
 	_bag_panel.hide()
 	_refresh_intent()
-	_claim_rewards()
+	await _claim_rewards()
 	_end_title.text = "REWARDS"
 	_end_title.add_theme_color_override("font_color", PLAYER_COLOR)
 	_end_hint.text = "The slime is defeated. Claim your spoils."
@@ -1062,9 +1085,14 @@ func _claim_rewards() -> void:
 	PlayerInventory.add_gold(gold_reward)
 	energy += energy_reward
 	if randf() < DROP_CHANCE:
-		reward_item_id = ItemDB.random_drop_id(DROP_RETAIN_CHANCE)
-		if reward_item_id != &"" and not PlayerInventory.add_item(reward_item_id):
-			reward_item_id = &""
+		var drop_id := ItemDB.random_drop_id(DROP_RETAIN_CHANCE)
+		if drop_id != &"":
+			if PlayerInventory.add_item(drop_id):
+				reward_item_id = drop_id
+			elif await _inventory_popup.prompt(drop_id) and PlayerInventory.add_item(drop_id):
+				reward_item_id = drop_id
+			else:
+				reward_item_id = &""
 	_update_hud()
 	_build_bag()
 

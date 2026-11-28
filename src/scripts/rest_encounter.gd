@@ -3,6 +3,7 @@ extends Control
 
 const REST_TEXTURE := preload("res://assets/rest_encounter/Rest.png")
 const MENU_SCENE := "res://src/scenes/menu.tscn"
+const INVENTORY_FULL_POPUP_SCENE := preload("res://src/scenes/ui/inventory_full_popup.tscn")
 
 enum State { CHOICE, FADING_OUT, REWARD, VOW, DONE }
 
@@ -22,6 +23,7 @@ enum State { CHOICE, FADING_OUT, REWARD, VOW, DONE }
 
 var _state := State.CHOICE
 var _reward_summary := ""
+var _inventory_popup: CanvasLayer
 
 var _vows := [
 	{
@@ -44,6 +46,8 @@ var _vows := [
 
 func _ready() -> void:
 	HandCursor.install()
+	_inventory_popup = INVENTORY_FULL_POPUP_SCENE.instantiate()
+	add_child(_inventory_popup)
 	_background.texture = REST_TEXTURE
 	_background.modulate = Color(0.65, 0.65, 0.7, 1.0)
 	_dim.color = Color(0, 0, 0, 0.35)
@@ -69,13 +73,19 @@ func _on_pray_pressed() -> void:
 	PlayerInventory.lantern_used = false
 	PlayerInventory.vow_lantern_locked_until_rest = false
 	var item_id := _roll_retain_reward()
-	if item_id != &"" and PlayerInventory.add_item(item_id):
+	var received := false
+	if item_id != &"":
+		if PlayerInventory.add_item(item_id):
+			received = true
+		elif await _inventory_popup.prompt(item_id) and PlayerInventory.add_item(item_id):
+			received = true
+	if received:
 		_reward_title.text = "Power Granted"
 		_reward_body.text = "You received: %s" % ItemDB.display_name(item_id)
 		_reward_summary = ItemDB.display_name(item_id)
 	else:
 		_reward_title.text = "Power Granted"
-		_reward_body.text = "Your pouch is full. The blessing lingers, but you take nothing."
+		_reward_body.text = "Your pouch is full. You chose to leave the blessing behind."
 		_reward_summary = "Nothing (pouch full)"
 	await _transition_to_reward()
 

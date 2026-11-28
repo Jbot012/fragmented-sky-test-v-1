@@ -2,9 +2,9 @@ class_name PlayerInventory
 extends RefCounted
 ## Process-lifetime inventory and gold.
 ##
-## Items are stored as stack dictionaries: {"id": StringName, "count": int}.
-## Temp items stack; retain items usually occupy one slot each. A normal pouch
-## holds 4 slots, and using a Pouch Upgrade permanently raises it to 6.
+## Items are stored as slot dictionaries: {"id": StringName, "count": 1}.
+## No stacking: each item occupies its own slot. A normal pouch holds 4 slots,
+## and using a Pouch Upgrade permanently raises it to 6.
 
 const BASE_SLOTS := 4
 const UPGRADED_SLOTS := 6
@@ -62,9 +62,9 @@ static func item_count() -> int:
 
 static func count_of(id: StringName) -> int:
 	var total := 0
-	for stack in items:
-		if stack["id"] == id:
-			total += int(stack["count"])
+	for slot in items:
+		if slot["id"] == id:
+			total += 1
 	return total
 
 
@@ -77,24 +77,16 @@ static func can_add(id: StringName, count: int = 1) -> bool:
 		return true
 	if not ItemDB.has_item(id):
 		return false
-	if ItemDB.is_stackable(id) and count_of(id) > 0:
-		return true
-	var slots_needed := 1 if ItemDB.is_stackable(id) else count
-	return items.size() + slots_needed <= capacity()
+	return items.size() + count <= capacity()
 
 
 ## Checks a whole batch before a purchase so a two-potion buy cannot half-apply.
 static func can_add_ids(ids: Array) -> bool:
 	var used := items.size()
-	var planned := {}
 	for raw_id in ids:
 		var id := StringName(raw_id)
 		if not ItemDB.has_item(id):
 			return false
-		if ItemDB.is_stackable(id):
-			if count_of(id) > 0 or planned.has(id):
-				continue
-			planned[id] = true
 		used += 1
 		if used > capacity():
 			return false
@@ -106,13 +98,6 @@ static func add_item(id: StringName, count: int = 1) -> bool:
 		return true
 	if not can_add(id, count):
 		return false
-	if ItemDB.is_stackable(id):
-		for stack in items:
-			if stack["id"] == id:
-				stack["count"] = int(stack["count"]) + count
-				return true
-		items.append({"id": id, "count": count})
-		return true
 	for i in count:
 		items.append({"id": id, "count": 1})
 	return true

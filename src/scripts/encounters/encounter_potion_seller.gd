@@ -207,19 +207,19 @@ func _on_option_selected(index: int) -> void:
 	var cost: int = OPTION_COSTS[clampi(index, 0, OPTION_COSTS.size() - 1)]
 	var count: int = OPTION_COUNTS[clampi(index, 0, OPTION_COUNTS.size() - 1)]
 	if PlayerInventory.gold < cost:
-		_show_status("Do you take me for a fool? You do not have enough." % PlayerInventory.gold)
+		_show_status("Do you take me for a fool? You do not have enough.")
 		return
 	var picks := _pick_potions(count)
 	if not PlayerInventory.can_add_ids(picks):
-		_show_status("Your pouch is full.")
+		_show_status("Your pouch is full. I won't let my goods go to waste. Leave, or clear up some space.")
 		return
 	if cost > 0 and not PlayerInventory.spend_gold(cost):
-		_show_status("Do you take me for a fool? You do not have enough." % PlayerInventory.gold)
+		_show_status("Do you take me for a fool? You do not have enough.")
 		return
 	var names: Array[String] = []
 	for id in picks:
-		PlayerInventory.add_item(id)
-		names.append(ItemDB.display_name(id))
+		if PlayerInventory.add_item(id):
+			names.append(ItemDB.display_name(id))
 	_selection_made = true
 	for option in _options.get_children():
 		if option is EncounterOption:

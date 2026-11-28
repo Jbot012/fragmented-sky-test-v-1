@@ -7,6 +7,7 @@ extends Control
 const COMBAT_SCENE := "res://src/scenes/combat_screen.tscn"
 const MENU_SCENE := "res://src/scenes/menu.tscn"
 const TEST_GOLD := 150
+const INVENTORY_FULL_POPUP_SCENE := preload("res://src/scenes/ui/inventory_full_popup.tscn")
 
 @onready var _item_list: ItemList = %ItemList
 @onready var _item_name: Label = %ItemName
@@ -20,9 +21,13 @@ const TEST_GOLD := 150
 @onready var _combat_button: Button = %CombatButton
 @onready var _back_button: Button = %BackButton
 
+var _inventory_popup: CanvasLayer
+
 
 func _ready() -> void:
 	HandCursor.install()
+	_inventory_popup = INVENTORY_FULL_POPUP_SCENE.instantiate()
+	add_child(_inventory_popup)
 	_add_button.pressed.connect(_on_add_pressed)
 	_give_gold_button.pressed.connect(_on_give_gold_pressed)
 	_clear_button.pressed.connect(_on_clear_pressed)
@@ -91,6 +96,8 @@ func _on_add_pressed() -> void:
 		return
 	if PlayerInventory.add_item(id):
 		_set_status("Added %s." % ItemDB.display_name(id))
+	elif await _inventory_popup.prompt(id) and PlayerInventory.add_item(id):
+		_set_status("Added %s." % ItemDB.display_name(id))
 	else:
 		_set_status("No room for %s." % ItemDB.display_name(id))
 	_refresh_inventory()
@@ -124,11 +131,9 @@ func _refresh_inventory() -> void:
 			PlayerInventory.item_count(), PlayerInventory.capacity()]
 		return
 	var lines: Array[String] = []
-	for stack in PlayerInventory.items:
-		var id := StringName(stack["id"])
-		var count := int(stack["count"])
-		var suffix := " x%d" % count if count > 1 else ""
-		lines.append("- %s%s" % [ItemDB.display_name(id), suffix])
+	for slot in PlayerInventory.items:
+		var id := StringName(slot["id"])
+		lines.append("- %s" % ItemDB.display_name(id))
 	_inventory_label.text = "Slots %d/%d\n%s" % [
 		PlayerInventory.item_count(), PlayerInventory.capacity(), "\n".join(lines)]
 
