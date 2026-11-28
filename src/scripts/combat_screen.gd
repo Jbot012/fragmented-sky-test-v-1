@@ -157,6 +157,7 @@ var _sword_drop_zone_tween: Tween
 var _sword_hovered := false
 var _wrath_player_power := 0
 var _wrath_enemy_power := 0
+var _progress_damage_bonus := 0
 var _inventory_popup: CanvasLayer
 var _lantern_dragging := false
 var _lantern_home := Vector2.ZERO
@@ -170,6 +171,7 @@ func _ready() -> void:
 	HandCursor.install()
 	_inventory_popup = INVENTORY_FULL_POPUP_SCENE.instantiate()
 	add_child(_inventory_popup)
+	_progress_damage_bonus = _get_progress_damage_bonus()
 	slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
 	slime_hp = slime_max_hp
 	_sword_base_position = _sword_pivot.position
@@ -257,8 +259,23 @@ func _layout_intent_bubble() -> void:
 		_slime.position.y - 250.0)
 
 
+func _get_progress_damage_bonus() -> int:
+	var run := MapSession.get_run()
+	if run == null or run.data == null:
+		return 0
+	var current := run.data.nodes[run.current_id]
+	var row: int = current.row
+	if row <= 2:
+		return 0
+	if row <= 5:
+		return 1
+	if row <= 8:
+		return 2
+	return 3
+
+
 func _refresh_intent() -> void:
-	slime_intent_damage = SLIME_ATTACK_DRAIN + (1 if slime_enraged else 0) + _wrath_enemy_power
+	slime_intent_damage = SLIME_ATTACK_DRAIN + _progress_damage_bonus + (1 if slime_enraged else 0) + _wrath_enemy_power
 	_intent_number.text = str(slime_intent_damage)
 	_intent_bubble.visible = phase != Phase.DEFEAT and phase != Phase.VICTORY and phase != Phase.REWARD
 	_layout_intent_bubble()

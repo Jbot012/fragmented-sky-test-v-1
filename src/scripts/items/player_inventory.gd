@@ -8,7 +8,7 @@ extends RefCounted
 
 const BASE_SLOTS := 4
 const UPGRADED_SLOTS := 6
-const SKY_MAX_HEALTH := 50
+const SKY_MAX_HEALTH := 60
 
 static var items: Array[Dictionary] = []
 static var gold := 0
@@ -34,7 +34,7 @@ static func reset() -> void:
 
 
 static func start_sky_run() -> void:
-	sky_health = randi_range(int(ceil(SKY_MAX_HEALTH * 2.0 / 3.0)), SKY_MAX_HEALTH)
+	sky_health = SKY_MAX_HEALTH
 
 
 static func tick_sky(amount: int = 1) -> int:
