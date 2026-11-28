@@ -1,6 +1,9 @@
 extends Node
 ## Menu hub. Also installs the hand cursor for the whole session.
 
+const COMBAT_ITEM_TEST_SCENE := "res://src/scenes/combat_item_test.tscn"
+
+
 func _ready() -> void:
 	HandCursor.install()
 
@@ -24,8 +27,13 @@ func _on_map_pressed() -> void:
 
 
 func _on_combat_pressed() -> void:
+	CombatScreen.return_scene_override = ""
 	get_tree().change_scene_to_file("res://src/scenes/combat_screen.tscn")
 
 
 func _on_npc_encounter_pressed() -> void:
 	EncounterFlow.launch_test(get_tree())
+
+
+func _on_combat_item_test_pressed() -> void:
+	get_tree().change_scene_to_file(COMBAT_ITEM_TEST_SCENE)

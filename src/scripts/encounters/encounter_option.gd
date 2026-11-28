@@ -58,9 +58,7 @@ func _ready() -> void:
 
 func set_interactive(value: bool) -> void:
 	_interactive = value
-	mouse_default_cursor_shape = (
-		Control.CURSOR_POINTING_HAND if value else Control.CURSOR_ARROW
-	)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _apply_rest_state() -> void:

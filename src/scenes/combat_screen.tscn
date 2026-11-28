@@ -82,6 +82,18 @@ corner_radius_top_right = 180
 corner_radius_bottom_right = 180
 corner_radius_bottom_left = 180
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_intent_bubble"]
+bg_color = Color(0.94, 0.94, 0.96, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.55, 0.62, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
 [sub_resource type="Environment" id="Environment_stage"]
 background_mode = 0
 ambient_light_source = 2
@@ -220,6 +232,55 @@ rotation = Vector3(0, -0.872665, 0)
 
 [node name="SwordModel" parent="Sword/SubViewport/SwordPivot/SwordFlip/SwordRoll" instance=ExtResource("4_sword_model")]
 
+[node name="SwordStatusPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 70.0
+offset_top = -52.0
+offset_right = 380.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_bag_panel")
+
+[node name="SwordStatusLabel" type="Label" parent="SwordStatusPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.86, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "Active: -"
+autowrap_mode = 3
+
+[node name="SwordHoverPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 390.0
+offset_top = -96.0
+offset_right = 620.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_bag_panel")
+
+[node name="SwordHoverLabel" type="RichTextLabel" parent="SwordHoverPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+text = ""
+
 [node name="Bag" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 3
@@ -278,22 +339,79 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_drop_ring")
 
+[node name="IntentBubble" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 516.0
+offset_top = 70.0
+offset_right = 636.0
+offset_bottom = 154.0
+mouse_filter = 2
+
+[node name="BubblePanel" type="PanelContainer" parent="IntentBubble"]
+layout_mode = 0
+offset_right = 120.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
+
+[node name="HBox" type="HBoxContainer" parent="IntentBubble/BubblePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="IntentIcon" type="TextureRect" parent="IntentBubble/BubblePanel/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IntentNumber" type="Label" parent="IntentBubble/BubblePanel/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.15, 0.18, 1)
+theme_override_font_sizes/font_size = 28
+text = "1"
+vertical_alignment = 1
+
+[node name="TailDot1" type="Panel" parent="IntentBubble"]
+layout_mode = 0
+offset_left = 52.0
+offset_top = 56.0
+offset_right = 70.0
+offset_bottom = 74.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
+
+[node name="TailDot2" type="Panel" parent="IntentBubble"]
+layout_mode = 0
+offset_left = 58.0
+offset_top = 76.0
+offset_right = 70.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
+
+[node name="TailDot3" type="Panel" parent="IntentBubble"]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 90.0
+offset_right = 70.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
+
 [node name="SwordDropZone" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -276.0
-offset_top = -204.0
-offset_right = 84.0
-offset_bottom = 156.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
+offset_left = 396.0
+offset_top = 176.0
+offset_right = 756.0
+offset_bottom = 536.0
 mouse_filter = 2
 
 [node name="SwordDropFill" type="Panel" parent="SwordDropZone"]
@@ -433,7 +551,7 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.957, 0.957, 0.961, 1)
 theme_override_font_sizes/font_size = 40
-text = "8"
+text = "20"
 vertical_alignment = 1
 
 [node name="PhaseLabel" type="Label" parent="."]
@@ -481,67 +599,12 @@ theme_override_colors/font_color = Color(0.957, 0.957, 0.961, 1)
 theme_override_font_sizes/font_size = 16
 text = "BAG"
 
-[node name="Grid" type="GridContainer" parent="BagPanel/VBox"]
+[node name="BagGrid" type="GridContainer" parent="BagPanel/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
-
-[node name="Slot1" type="PanelContainer" parent="BagPanel/VBox/Grid"]
-custom_minimum_size = Vector2(84, 44)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_bag_slot")
-
-[node name="Label" type="Label" parent="BagPanel/VBox/Grid/Slot1"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.443137, 0.443137, 0.482353, 1)
-theme_override_font_sizes/font_size = 12
-text = "EMPTY"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Slot2" type="PanelContainer" parent="BagPanel/VBox/Grid"]
-custom_minimum_size = Vector2(84, 44)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_bag_slot")
-
-[node name="Label" type="Label" parent="BagPanel/VBox/Grid/Slot2"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.443137, 0.443137, 0.482353, 1)
-theme_override_font_sizes/font_size = 12
-text = "EMPTY"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Slot3" type="PanelContainer" parent="BagPanel/VBox/Grid"]
-custom_minimum_size = Vector2(84, 44)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_bag_slot")
-
-[node name="Label" type="Label" parent="BagPanel/VBox/Grid/Slot3"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.443137, 0.443137, 0.482353, 1)
-theme_override_font_sizes/font_size = 12
-text = "EMPTY"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Slot4" type="PanelContainer" parent="BagPanel/VBox/Grid"]
-custom_minimum_size = Vector2(84, 44)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_bag_slot")
-
-[node name="Label" type="Label" parent="BagPanel/VBox/Grid/Slot4"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.443137, 0.443137, 0.482353, 1)
-theme_override_font_sizes/font_size = 12
-text = "EMPTY"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="EndOverlay" type="Control" parent="."]
 unique_name_in_owner = true
@@ -600,6 +663,17 @@ theme_override_colors/font_color = Color(0.631373, 0.631373, 0.690196, 1)
 theme_override_font_sizes/font_size = 16
 text = "Your energy ran out."
 horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="EndRewards" type="RichTextLabel" parent="EndOverlay/EndPanel/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+text = ""
 
 [node name="ReturnButton" type="Button" parent="EndOverlay/EndPanel/VBox"]
 unique_name_in_owner = true

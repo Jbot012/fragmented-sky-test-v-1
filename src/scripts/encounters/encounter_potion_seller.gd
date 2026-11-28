@@ -21,6 +21,8 @@ const ANIMATION_FPS := 7.0
 
 const DIALOG_TEXT := "Welcome. Your passion is Commendable. To have such faith ---\n\nI meant no offense. I wish to help. Hehe, take a potion or two. \n\n Tell you what they are? Oh I cannot possibly do that. \n\n I'm sorry but these are too special understand. I could get in trouble if word got out of what I'm offering. \n\n So, what ya having?"
 const TYPE_INTERVAL := 0.025
+const OPTION_COSTS: Array[int] = [50, 100, 0]
+const OPTION_COUNTS: Array[int] = [1, 2, 1]
 const PUNCTUATION_PAUSE := 0.14
 const COMMA_PAUSE := 0.07
 const DASH_PAUSE := 0.5
@@ -31,6 +33,10 @@ const DIALOG_DELAY := 0.15
 @onready var _seller_stage: Control = %SellerStage
 @onready var _dialog: RichTextLabel = %DialogText
 @onready var _options: VBoxContainer = %Options
+@onready var _gold_label: Label = %GoldLabel
+@onready var _summary_overlay: Control = %SummaryOverlay
+@onready var _summary_text: RichTextLabel = %SummaryText
+@onready var _return_button: Button = %ReturnButton
 
 var _typing := false
 var _finished := false
@@ -38,6 +44,7 @@ var _visible_chars := 0
 var _total_chars := 0
 var _char_clock := 0.0
 var _pause := 0.0
+var _selection_made := false
 
 
 func _ready() -> void:
@@ -59,7 +66,10 @@ func _ready() -> void:
 			option.set_interactive(false)
 
 	_seller_stage.resized.connect(_layout_seller)
+	_return_button.pressed.connect(_on_return_pressed)
+	_summary_overlay.hide()
 	_layout_seller()
+	_refresh_gold()
 	_begin_dialog()
 
 
@@ -105,6 +115,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		HandCursor.set_grabbing(event.pressed)
+		if event.pressed and _typing:
+			_finish_typing()
+			get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
@@ -137,12 +150,12 @@ func _layout_seller() -> void:
 	var bounds := UNION_REGION.size
 	var fit := minf(
 		maxf(stage.x - 2.0, 1.0) / bounds.x,
-		maxf(stage.y - 2.0, 1.0) / bounds.y)
+		maxf(stage.y - 42.0, 1.0) / bounds.y)
 	_seller.scale = Vector2(fit, fit)
 	var art_size := bounds * fit
 	_seller.position = Vector2(
 		stage.x - art_size.x - 2.0,
-		stage.y - art_size.y - 2.0)
+		stage.y - art_size.y - 40.0)
 
 
 func _on_seller_animation_finished() -> void:
@@ -189,6 +202,64 @@ func _on_dialog_gui_input(event: InputEvent) -> void:
 
 
 func _on_option_selected(index: int) -> void:
-	if not _finished:
+	if not _finished or _selection_made:
 		return
-	print("[encounter] potion seller option %d selected" % index)
+	var cost: int = OPTION_COSTS[clampi(index, 0, OPTION_COSTS.size() - 1)]
+	var count: int = OPTION_COUNTS[clampi(index, 0, OPTION_COUNTS.size() - 1)]
+	if PlayerInventory.gold < cost:
+		_show_status("Do you take me for a fool? You do not have enough." % PlayerInventory.gold)
+		return
+	var picks := _pick_potions(count)
+	if not PlayerInventory.can_add_ids(picks):
+		_show_status("Your pouch is full.")
+		return
+	if cost > 0 and not PlayerInventory.spend_gold(cost):
+		_show_status("Do you take me for a fool? You do not have enough." % PlayerInventory.gold)
+		return
+	var names: Array[String] = []
+	for id in picks:
+		PlayerInventory.add_item(id)
+		names.append(ItemDB.display_name(id))
+	_selection_made = true
+	for option in _options.get_children():
+		if option is EncounterOption:
+			option.set_interactive(false)
+	_refresh_gold()
+	_show_purchase_summary(names, cost)
+
+
+func _show_purchase_summary(names: Array[String], cost: int) -> void:
+	var reward := ", ".join(names)
+	_show_status("You received: %s" % reward)
+	var lines: Array[String] = []
+	lines.append("[color=#d7b3ff]Received:[/color] %s" % reward)
+	if cost > 0:
+		lines.append("[color=#f2d94e]Lost:[/color] %d gold" % cost)
+	else:
+		lines.append("[color=#f2d94e]Lost:[/color] Nothing")
+	lines.append("[color=#a0cfa0]Gold remaining:[/color] %d" % PlayerInventory.gold)
+	_summary_text.text = "\n".join(lines)
+	_summary_overlay.show()
+
+
+func _on_return_pressed() -> void:
+	EncounterFlow.leave(get_tree())
+
+
+func _pick_potions(count: int) -> Array[StringName]:
+	var picks: Array[StringName] = []
+	for i in count:
+		picks.append(ItemDB.random_potion_id())
+	return picks
+
+
+func _show_status(text: String) -> void:
+	_dialog.text = text
+	_dialog.visible_characters = -1
+	_dialog.scroll_to_line(0)
+	_refresh_gold()
+
+
+func _refresh_gold() -> void:
+	if is_instance_valid(_gold_label):
+		_gold_label.text = "Gold: %d" % PlayerInventory.gold
