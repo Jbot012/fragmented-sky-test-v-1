@@ -1,0 +1,185 @@
+[gd_scene format=3 uid="uid://chst31tgdecya"]
+
+[ext_resource type="Script" uid="uid://cc8lqor1tq5te" path="res://src/scripts/rest_encounter.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dsau8gid1qrtn" path="res://assets/rest_encounter/Rest.png" id="2_rest"]
+
+[node name="RestEncounter" type="Control" unique_id=1766844206]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1888381296]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_rest")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1756227248]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.35)
+
+[node name="ChoicePanel" type="PanelContainer" parent="." unique_id=1373454430]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = 40.0
+offset_right = 240.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="ChoicePanel" unique_id=413373622]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="ChoicePanel/VBox" unique_id=1429041363]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Rest"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="ChoicePanel/VBox" unique_id=572877992]
+layout_mode = 2
+text = "The fractured sky offers a brief mercy."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PrayButton" type="Button" parent="ChoicePanel/VBox" unique_id=853772561]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Pray for Power"
+
+[node name="PrayDesc" type="Label" parent="ChoicePanel/VBox" unique_id=427234248]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Gain a retain item. Relics 60%, others 40%."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ReplenishButton" type="Button" parent="ChoicePanel/VBox" unique_id=1333512552]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Replenish"
+
+[node name="ReplenishDesc" type="Label" parent="ChoicePanel/VBox" unique_id=168963465]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Relight your lantern and restore 15 sky energy."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RewardPanel" type="PanelContainer" parent="." unique_id=821127321]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -120.0
+offset_right = 260.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="RewardPanel" unique_id=52450024]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="RewardTitle" type="Label" parent="RewardPanel/VBox" unique_id=1759711760]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Reward"
+horizontal_alignment = 1
+
+[node name="RewardBody" type="Label" parent="RewardPanel/VBox" unique_id=622842061]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RewardContinue" type="Button" parent="RewardPanel/VBox" unique_id=1550046251]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Continue"
+
+[node name="VowPanel" type="PanelContainer" parent="." unique_id=188152839]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -220.0
+offset_right = 320.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="VowPanel" unique_id=2001941477]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VowHeader" type="Label" parent="VowPanel/VBox" unique_id=1951283995]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "A Vow Is Expected"
+horizontal_alignment = 1
+
+[node name="VowText" type="Label" parent="VowPanel/VBox" unique_id=1283011388]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Your god has been generous..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VowButtons" type="VBoxContainer" parent="VowPanel/VBox" unique_id=2026624490]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Fade" type="ColorRect" parent="." unique_id=1157124322]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

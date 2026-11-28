@@ -154,6 +154,8 @@ var _sword_grab_offset := Vector2.ZERO
 var _sword_drop_zone_hot := false
 var _sword_drop_zone_tween: Tween
 var _sword_hovered := false
+var _wrath_player_power := 0
+var _wrath_enemy_power := 0
 var _lantern_dragging := false
 var _lantern_home := Vector2.ZERO
 var _lantern_grab_offset := Vector2.ZERO
@@ -171,10 +173,15 @@ func _ready() -> void:
 	_sword_model_base = _sword_model.position
 	_lantern_model_base = _lantern_model.position
 	_glow_base_energy = _glow_light.light_energy
-	lantern_used = PlayerInventory.lantern_used
+	lantern_used = PlayerInventory.lantern_used or PlayerInventory.vow_lantern_locked_until_rest
 	if lantern_used:
 		_lantern.modulate = LANTERN_SPENT_TINT
 		_lantern.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if PlayerInventory.vow_wrath_combats > 0:
+		PlayerInventory.vow_wrath_combats -= 1
+		_wrath_player_power = PlayerInventory.vow_wrath_player_power
+		_wrath_enemy_power = PlayerInventory.vow_wrath_enemy_power
+		attack_bonus += _wrath_player_power
 	_sword.gui_input.connect(_on_sword_gui_input)
 	_sword.mouse_entered.connect(_on_sword_mouse_entered)
 	_sword.mouse_exited.connect(_on_sword_mouse_exited)
@@ -247,7 +254,7 @@ func _layout_intent_bubble() -> void:
 
 
 func _refresh_intent() -> void:
-	slime_intent_damage = SLIME_ATTACK_DRAIN + (1 if slime_enraged else 0)
+	slime_intent_damage = SLIME_ATTACK_DRAIN + (1 if slime_enraged else 0) + _wrath_enemy_power
 	_intent_number.text = str(slime_intent_damage)
 	_intent_bubble.visible = phase != Phase.DEFEAT and phase != Phase.VICTORY and phase != Phase.REWARD
 	_layout_intent_bubble()

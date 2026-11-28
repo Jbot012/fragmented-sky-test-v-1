@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/map/Town_Backdrop.png" id="4_tex"]
 [ext_resource type="Script" path="res://src/scripts/map/map_clouds.gd" id="5_clouds"]
 [ext_resource type="Script" path="res://src/scripts/map/cracked_sky.gd" id="6_sky"]
+[ext_resource type="FontFile" path="res://assets/fonts/IMFellEnglish-Regular.ttf" id="7_font"]
 
 [node name="Map" type="Control" unique_id=1123148531]
 layout_mode = 3
@@ -155,6 +156,7 @@ layout_mode = 0
 offset_right = 56.0
 offset_bottom = 32.0
 theme_override_colors/font_color = Color(0.95, 0.75, 0.85, 1)
+theme_override_fonts/font = ExtResource("7_font")
 theme_override_font_sizes/font_size = 20
 text = "SKY"
 vertical_alignment = 1
@@ -196,6 +198,7 @@ offset_left = 364.0
 offset_right = 460.0
 offset_bottom = 32.0
 theme_override_colors/font_color = Color(0.95, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("7_font")
 theme_override_font_sizes/font_size = 18
 text = "50/50"
 vertical_alignment = 1

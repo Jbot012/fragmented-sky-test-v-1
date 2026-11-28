@@ -3,6 +3,7 @@ extends Control
 
 const NODE_SCENE := preload("res://src/scenes/map_node.tscn")
 const COMBAT_SCENE := preload("res://src/scenes/combat_screen.tscn")
+const REST_SCENE := preload("res://src/scenes/rest_encounter.tscn")
 const MENU_SCENE := "res://src/scenes/menu.tscn"
 ## The map opens at the bottom; start the cracked-sky sequence as the top scrolls in.
 const SKY_TRIGGER_SCROLL := 360.0
@@ -98,7 +99,8 @@ func _on_node_pressed(node: MapNodeData) -> void:
 		_open_combat()
 		return
 	if node.type == MapNodeData.Type.REST:
-		PlayerInventory.lantern_used = false
+		_open_rest()
+		return
 	_focus(node)
 
 
@@ -106,6 +108,11 @@ func _open_combat() -> void:
 	CombatScreen.return_scene_override = ""
 	var combat := COMBAT_SCENE.instantiate()
 	_show_embedded(combat)
+
+
+func _open_rest() -> void:
+	var rest := REST_SCENE.instantiate()
+	_show_embedded(rest)
 
 
 func _handle_encounter_embed(scene_path: String) -> void:
@@ -144,6 +151,9 @@ func _close_embedded() -> void:
 	_embedded_layer.hide()
 	_scroll.show()
 	_regenerate_button.show()
+	_update_sky_hud()
+	if PlayerInventory.is_sky_dead():
+		_show_game_over()
 
 
 func _is_embedded() -> bool:

@@ -15,6 +15,10 @@ static var gold := 0
 static var pouch_upgraded := false
 static var lantern_used := false
 static var sky_health := SKY_MAX_HEALTH
+static var vow_wrath_combats := 0
+static var vow_wrath_player_power := 0
+static var vow_wrath_enemy_power := 0
+static var vow_lantern_locked_until_rest := false
 
 
 static func reset() -> void:
@@ -22,6 +26,10 @@ static func reset() -> void:
 	gold = 0
 	pouch_upgraded = false
 	lantern_used = false
+	vow_wrath_combats = 0
+	vow_wrath_player_power = 0
+	vow_wrath_enemy_power = 0
+	vow_lantern_locked_until_rest = false
 	start_sky_run()
 
 
