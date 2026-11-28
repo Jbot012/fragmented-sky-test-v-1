@@ -51,7 +51,13 @@ layout_mode = 2
 size_flags_vertical = 3
 text = "Combat Item Test"
 
+[node name="Rest Test" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Rest Test"
+
 [connection signal="pressed" from="VBoxContainer/Map" to="." method="_on_map_pressed"]
 [connection signal="pressed" from="VBoxContainer/Combat Encounter" to="." method="_on_combat_pressed"]
 [connection signal="pressed" from="VBoxContainer/NPC Encounter" to="." method="_on_npc_encounter_pressed"]
 [connection signal="pressed" from="VBoxContainer/Combat Item Test" to="." method="_on_combat_item_test_pressed"]
+[connection signal="pressed" from="VBoxContainer/Rest Test" to="." method="_on_rest_test_pressed"]

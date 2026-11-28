@@ -45,9 +45,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -240.0
-offset_top = 40.0
-offset_right = 240.0
-offset_bottom = 260.0
+offset_top = 12.0
+offset_right = 244.0
+offset_bottom = 307.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -76,7 +76,7 @@ text = "Pray for Power"
 [node name="PrayDesc" type="Label" parent="ChoicePanel/VBox" unique_id=427234248]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "Gain a retain item. Relics 60%, others 40%."
+text = "Gain a special item, chosen by your god."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -84,12 +84,12 @@ autowrap_mode = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Replenish"
+text = "Pray for Replenishment"
 
 [node name="ReplenishDesc" type="Label" parent="ChoicePanel/VBox" unique_id=168963465]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "Relight your lantern and restore 15 sky energy."
+text = "Your Lantern is snuffed. How unfortunate. It must be relit, and you're energy replenished. "
 horizontal_alignment = 1
 autowrap_mode = 3
 

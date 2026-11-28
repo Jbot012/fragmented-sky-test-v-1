@@ -2,6 +2,7 @@ extends Node
 ## Menu hub. Also installs the hand cursor for the whole session.
 
 const COMBAT_ITEM_TEST_SCENE := "res://src/scenes/combat_item_test.tscn"
+const REST_TEST_SCENE := "res://src/scenes/rest_encounter.tscn"
 
 
 func _ready() -> void:
@@ -37,3 +38,9 @@ func _on_npc_encounter_pressed() -> void:
 
 func _on_combat_item_test_pressed() -> void:
 	get_tree().change_scene_to_file(COMBAT_ITEM_TEST_SCENE)
+
+
+func _on_rest_test_pressed() -> void:
+	EncounterFlow.embed_handler = Callable()
+	EncounterFlow.return_scene = "res://src/scenes/menu.tscn"
+	get_tree().change_scene_to_file(REST_TEST_SCENE)
