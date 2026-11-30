@@ -48,11 +48,20 @@ const MENU_SCENE := "res://src/scenes/menu.tscn"
 const COMBAT_ITEM_TEST_SCENE := "res://src/scenes/combat_item_test.tscn"
 
 static var return_scene_override := ""
+## Energy carried between fights in the same full run. Isolated fights always start full.
+static var carried_energy := START_ENERGY
 ## When set, scene returns are routed through the host instead of changing scenes.
 static var embed_handler: Callable = Callable()
 ## When true, combat actions tick the shared sky health bar.
 static var track_sky := false
 static var sky_tick_callback: Callable = Callable()
+
+
+## Starts a fresh run's energy budget. Isolated fights never touch the carried value.
+static func reset_run_energy() -> void:
+	carried_energy = START_ENERGY
+
+
 const PLAYER_COLOR := Color(0.133, 0.773, 0.369)
 const SLIME_COLOR := Color(0.937, 0.267, 0.267)
 const CLAW_TINT := Color(0.95, 0.72, 0.72, 1.0)
@@ -174,6 +183,8 @@ func _ready() -> void:
 	_progress_damage_bonus = _get_progress_damage_bonus()
 	slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
 	slime_hp = slime_max_hp
+	# A full run shares one energy budget; an isolated fight always starts full.
+	energy = carried_energy if TestMode.is_full() else START_ENERGY
 	_sword_base_position = _sword_pivot.position
 	_sword_base_rotation = _sword_pivot.rotation
 	_sword_model_base = _sword_model.position
@@ -961,6 +972,8 @@ func _return_button_text() -> String:
 
 
 func _exit_combat() -> void:
+	if TestMode.is_full():
+		carried_energy = energy
 	var target := return_scene_override if return_scene_override != "" else MENU_SCENE
 	return_scene_override = ""
 	if target == COMBAT_ITEM_TEST_SCENE:
