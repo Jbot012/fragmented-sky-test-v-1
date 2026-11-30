@@ -72,10 +72,13 @@ func run(t) -> void:
 	# --- Full Run starts a fresh integrated run --------------------------------------------
 	MapSession.data = MapGenerator.generate(4242)
 	MapSession.get_run()
+	CombatScreen.carried_energy = 3
 	var full_menu := await _open_menu(t)
 	_press_button(t, full_menu, "Full Run")
 	t.equal("Full Run button selects full mode", TestMode.mode, TestMode.Mode.FULL)
 	t.truthy("Full Run button drops the cached map", MapSession.data == null)
+	t.equal("Full Run button restores the energy budget", CombatScreen.carried_energy,
+		CombatScreen.START_ENERGY)
 	await _assert_scene(t, MAP_SCENE, "Full Run")
 
 	# --- NPC opens the newest encounter and returns to the menu -----------------------------

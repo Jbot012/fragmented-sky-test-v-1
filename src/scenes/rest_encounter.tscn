@@ -3,6 +3,15 @@
 [ext_resource type="Script" uid="uid://cc8lqor1tq5te" path="res://src/scripts/rest_encounter.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://dsau8gid1qrtn" path="res://assets/rest_encounter/Rest.png" id="2_rest"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_desc"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 0.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_color = Color(0.62, 0.62, 0.68, 1)
+
 [node name="RestEncounter" type="Control" unique_id=1766844206]
 layout_mode = 3
 anchors_preset = 15
@@ -47,13 +56,13 @@ anchor_bottom = 0.5
 offset_left = -240.0
 offset_top = 12.0
 offset_right = 244.0
-offset_bottom = 307.0
+offset_bottom = 298.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="ChoicePanel" unique_id=413373622]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="ChoicePanel/VBox" unique_id=1429041363]
 layout_mode = 2
@@ -67,30 +76,46 @@ text = "The fractured sky offers a brief mercy."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="PrayButton" type="Button" parent="ChoicePanel/VBox" unique_id=853772561]
+[node name="PrayChoice" type="VBoxContainer" parent="ChoicePanel/VBox" unique_id=982114001]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PrayButton" type="Button" parent="ChoicePanel/VBox/PrayChoice" unique_id=853772561]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Pray for Power"
 
-[node name="PrayDesc" type="Label" parent="ChoicePanel/VBox" unique_id=427234248]
+[node name="PrayDescPanel" type="PanelContainer" parent="ChoicePanel/VBox/PrayChoice" unique_id=982114002]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_styles/panel = SubResource("StyleBoxFlat_desc")
+
+[node name="PrayDesc" type="Label" parent="ChoicePanel/VBox/PrayChoice/PrayDescPanel" unique_id=427234248]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.78, 0.82, 1)
+theme_override_font_sizes/font_size = 13
 text = "Gain a special item, chosen by your god."
-horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ReplenishButton" type="Button" parent="ChoicePanel/VBox" unique_id=1333512552]
+[node name="ReplenishChoice" type="VBoxContainer" parent="ChoicePanel/VBox" unique_id=982114003]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ReplenishButton" type="Button" parent="ChoicePanel/VBox/ReplenishChoice" unique_id=1333512552]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Pray for Replenishment"
 
-[node name="ReplenishDesc" type="Label" parent="ChoicePanel/VBox" unique_id=168963465]
+[node name="ReplenishDescPanel" type="PanelContainer" parent="ChoicePanel/VBox/ReplenishChoice" unique_id=982114004]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Your Lantern is snuffed. How unfortunate. It must be relit, and you're energy replenished. "
-horizontal_alignment = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_desc")
+
+[node name="ReplenishDesc" type="Label" parent="ChoicePanel/VBox/ReplenishChoice/ReplenishDescPanel" unique_id=168963465]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.78, 0.82, 1)
+theme_override_font_sizes/font_size = 13
+text = "Your Lantern is snuffed. How unfortunate. It must be relit, and your energy replenished."
 autowrap_mode = 3
 
 [node name="RewardPanel" type="PanelContainer" parent="." unique_id=821127321]

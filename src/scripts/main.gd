@@ -46,6 +46,7 @@ func _on_npc_encounter_pressed() -> void:
 ## The integrated run: a fresh map whose random, combat, boss and rest nodes open their scenes.
 func _on_full_run_pressed() -> void:
 	TestMode.set_mode(TestMode.Mode.FULL)
+	CombatScreen.reset_run_energy()
 	MapSession.reset()
 	get_tree().change_scene_to_file(TestMode.MAP_SCENE)
 

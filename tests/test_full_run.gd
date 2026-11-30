@@ -116,15 +116,51 @@ func run(t) -> void:
 			t.equal("embedded combat offers a return to the map",
 				(combat.get_node("%ReturnButton") as Button).text, "RETURN TO MAP")
 
-			# Esc closes the embedded fight and restores the map, not the menu.
-			var esc := InputEventKey.new()
-			esc.keycode = KEY_ESCAPE
-			esc.pressed = true
-			t.tree.root.push_input(esc, true)
+			# Spending energy in one fight must leave the next fight short.
+			combat.energy = 7
+			combat.call("_exit_combat")
 			await t.frames(2)
-			t.falsy("Esc closes the embedded fight", layer.visible)
-			t.check("Esc stays in the map scene", t.tree.current_scene == null)
+			t.falsy("leaving combat restores the map", layer.visible)
+			t.equal("the full run keeps the spent energy",
+				CombatScreen.carried_energy, 7)
+
+			var next_node := _first_selectable(run, MapNodeData.Type.COMBAT)
+			t.truthy("another combat node is reachable", next_node)
+			if next_node != null:
+				map.call("_on_node_pressed", next_node)
+				await t.frames(3)
+				t.check("the next combat shows the embedded layer", layer.visible)
+				var next_combat := layer.get_child(0)
+				t.truthy("the next combat is embedded", next_combat)
+				if next_combat != null:
+					t.equal("the next combat starts with the carried energy",
+						next_combat.energy, 7)
+
+					# Esc closes the embedded fight and restores the map, not the menu.
+					var esc := InputEventKey.new()
+					esc.keycode = KEY_ESCAPE
+					esc.pressed = true
+					t.tree.root.push_input(esc, true)
+					await t.frames(2)
+					t.falsy("Esc closes the embedded fight", layer.visible)
+					t.check("Esc stays in the map scene", t.tree.current_scene == null)
 	t.discard(map)
+	MapSession.reset()
+
+	# --- isolated combat ignores the full-run energy ----------------------------------------
+	TestMode.set_mode(TestMode.Mode.COMBAT)
+	var isolated: CombatScreen = load(COMBAT_SCENE).instantiate()
+	t.tree.root.add_child(isolated)
+	await t.frames(2)
+	t.equal("isolated combat starts full despite carried energy", isolated.energy,
+		CombatScreen.START_ENERGY)
+	t.discard(isolated)
+	await t.frames(2)
+
+	# --- a fresh run resets the budget ------------------------------------------------------
+	CombatScreen.reset_run_energy()
+	t.equal("a fresh run restores the energy budget", CombatScreen.carried_energy,
+		CombatScreen.START_ENERGY)
 	MapSession.reset()
 
 	# --- a full-run random node embeds the potion seller -----------------------------------
