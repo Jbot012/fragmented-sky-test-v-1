@@ -19,22 +19,30 @@ const SKY_TRIGGER_SCROLL := 360.0
 
 var _sky_started := false
 var _embedded_scene: Node
+var _game_over_shown := false
 
 
 func _ready() -> void:
 	HandCursor.install()
 	_regenerate_button.pressed.connect(_on_regenerate_pressed)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll_changed)
-	EncounterFlow.embed_handler = _handle_encounter_embed
-	CombatScreen.embed_handler = _handle_combat_embed
-	CombatScreen.track_sky = true
-	CombatScreen.sky_tick_callback = _tick_sky
-	PlayerInventory.start_sky_run()
+	if TestMode.is_full():
+		EncounterFlow.embed_handler = _handle_encounter_embed
+		CombatScreen.embed_handler = _handle_combat_embed
+		CombatScreen.track_sky = true
+		CombatScreen.sky_tick_callback = _tick_sky
+		PlayerInventory.start_sky_run()
+	else:
+		# Map Test is map-only: no run state, no sky meter, no handoffs.
+		(get_node("SkyHUD") as Control).hide()
 	_update_sky_hud()
 	if has_node("SkyHUD"):
 		(get_node("SkyHUD") as Control).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_try_start_sky.call_deferred()
-	_build(MapSession.get_run())
+	var run := MapSession.get_run()
+	_build(run)
+	# Reopening the map after an embedded fight should resume at the player.
+	_focus.call_deferred(run.data.nodes[run.current_id])
 
 
 func _input(event: InputEvent) -> void:
@@ -89,18 +97,20 @@ func _on_node_pressed(node: MapNodeData) -> void:
 	if not run.visit(node):
 		return
 	_refresh(run)
-	_tick_sky(1)
-	if PlayerInventory.is_sky_dead():
-		return
-	if node.type == MapNodeData.Type.RANDOM:
-		if EncounterFlow.launch_random(get_tree(), "res://src/scenes/map_screen.tscn"):
+	if TestMode.is_full():
+		_tick_sky(1)
+		if PlayerInventory.is_sky_dead():
 			return
-	if node.type == MapNodeData.Type.COMBAT or node.type == MapNodeData.Type.BOSS:
-		_open_combat()
-		return
-	if node.type == MapNodeData.Type.REST:
-		_open_rest()
-		return
+		if node.type == MapNodeData.Type.RANDOM:
+			if EncounterFlow.launch_random(get_tree(), TestMode.MAP_SCENE):
+				return
+		if node.type == MapNodeData.Type.COMBAT or node.type == MapNodeData.Type.BOSS:
+			_open_combat()
+			return
+		if node.type == MapNodeData.Type.REST:
+			PlayerInventory.lantern_used = false
+			_open_rest()
+			return
 	_focus(node)
 
 
@@ -151,6 +161,11 @@ func _close_embedded() -> void:
 	_embedded_layer.hide()
 	_scroll.show()
 	_regenerate_button.show()
+	# An embedded scene's Esc must not also reach the map and open the menu.
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+	if not TestMode.is_full():
+		return
 	_update_sky_hud()
 	if PlayerInventory.is_sky_dead():
 		_show_game_over()
@@ -180,6 +195,9 @@ func _tick_sky(amount: int = 1) -> void:
 
 
 func _show_game_over() -> void:
+	if _game_over_shown:
+		return
+	_game_over_shown = true
 	_close_embedded()
 	var overlay := ColorRect.new()
 	overlay.name = "GameOverOverlay"
@@ -210,8 +228,10 @@ func _focus(node: MapNodeData) -> void:
 
 func _on_regenerate_pressed() -> void:
 	MapSession.regenerate()
-	PlayerInventory.start_sky_run()
-	PlayerInventory.lantern_used = false
+	if TestMode.is_full():
+		PlayerInventory.start_sky_run()
+		PlayerInventory.lantern_used = false
+		_game_over_shown = false
 	_update_sky_hud()
 	_build(MapSession.get_run())
 	_scroll.call_deferred("_snap_to_bottom")
