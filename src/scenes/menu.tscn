@@ -19,9 +19,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -250.0
-offset_top = -150.0
+offset_top = -210.0
 offset_right = 250.0
-offset_bottom = 150.0
+offset_bottom = 210.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
@@ -34,7 +34,7 @@ horizontal_alignment = 1
 [node name="Map" type="Button" parent="VBoxContainer" unique_id=1147550552]
 layout_mode = 2
 size_flags_vertical = 3
-text = "Game Test"
+text = "Map Test"
 
 [node name="Combat Encounter" type="Button" parent="VBoxContainer" unique_id=2015065314]
 layout_mode = 2
@@ -45,6 +45,11 @@ text = "Combat Encounter Test"
 layout_mode = 2
 size_flags_vertical = 3
 text = "NPC Encounter Test"
+
+[node name="Full Run" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Full Run Test"
 
 [node name="Combat Item Test" type="Button" parent="VBoxContainer"]
 layout_mode = 2
@@ -59,5 +64,6 @@ text = "Rest Test"
 [connection signal="pressed" from="VBoxContainer/Map" to="." method="_on_map_pressed"]
 [connection signal="pressed" from="VBoxContainer/Combat Encounter" to="." method="_on_combat_pressed"]
 [connection signal="pressed" from="VBoxContainer/NPC Encounter" to="." method="_on_npc_encounter_pressed"]
+[connection signal="pressed" from="VBoxContainer/Full Run" to="." method="_on_full_run_pressed"]
 [connection signal="pressed" from="VBoxContainer/Combat Item Test" to="." method="_on_combat_item_test_pressed"]
 [connection signal="pressed" from="VBoxContainer/Rest Test" to="." method="_on_rest_test_pressed"]

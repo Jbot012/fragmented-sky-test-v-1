@@ -1,12 +1,16 @@
 extends Node
-## Menu hub. Also installs the hand cursor for the whole session.
+## Menu hub: selects a test environment and opens its scene.
+##
+## The menu is the one non-test scene, so it keeps the normal OS cursor. Each test
+## scene installs the hand cursor itself, and returning here restores the arrow.
 
 const COMBAT_ITEM_TEST_SCENE := "res://src/scenes/combat_item_test.tscn"
 const REST_TEST_SCENE := "res://src/scenes/rest_encounter.tscn"
 
 
 func _ready() -> void:
-	HandCursor.install()
+	TestMode.set_mode(TestMode.Mode.MAP)
+	HandCursor.restore()
 
 
 func _input(event: InputEvent) -> void:
@@ -24,23 +28,35 @@ func _exit_tree() -> void:
 
 
 func _on_map_pressed() -> void:
-	get_tree().change_scene_to_file("res://src/scenes/map_screen.tscn")
+	TestMode.set_mode(TestMode.Mode.MAP)
+	get_tree().change_scene_to_file(TestMode.MAP_SCENE)
 
 
 func _on_combat_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.COMBAT)
 	CombatScreen.return_scene_override = ""
-	get_tree().change_scene_to_file("res://src/scenes/combat_screen.tscn")
+	get_tree().change_scene_to_file(TestMode.COMBAT_SCENE)
 
 
 func _on_npc_encounter_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.NPC)
 	EncounterFlow.launch_test(get_tree())
 
 
+## The integrated run: a fresh map whose random, combat, boss and rest nodes open their scenes.
+func _on_full_run_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.FULL)
+	MapSession.reset()
+	get_tree().change_scene_to_file(TestMode.MAP_SCENE)
+
+
 func _on_combat_item_test_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.COMBAT)
 	get_tree().change_scene_to_file(COMBAT_ITEM_TEST_SCENE)
 
 
 func _on_rest_test_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.REST)
 	EncounterFlow.embed_handler = Callable()
-	EncounterFlow.return_scene = "res://src/scenes/menu.tscn"
+	EncounterFlow.return_scene = TestMode.MENU_SCENE
 	get_tree().change_scene_to_file(REST_TEST_SCENE)
