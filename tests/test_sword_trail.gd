@@ -44,11 +44,12 @@ func run(t) -> void:
 	t.check("the ribbon becomes visible", trail.visible)
 	if trail.mesh != null:
 		t.equal("ribbon has one surface", trail.mesh.get_surface_count(), 1)
-		t.equal("ribbon has three vertices per pose", trail.mesh.surface_get_array_len(0), 6)
-		t.equal("ribbon has one swept segment", trail.mesh.surface_get_array_index_len(0), 12)
+		t.equal("ribbon has five vertices per pose", trail.mesh.surface_get_array_len(0), 10)
+		t.equal("ribbon has one swept segment plus core", trail.mesh.surface_get_array_index_len(0), 18)
 		var colors: PackedColorArray = trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		t.check("ribbon is brightest at the cutting edge",
-			colors[2].a > colors[1].a and colors[1].a > colors[0].a)
+			colors[3].a >= colors[2].a and colors[2].a > colors[1].a and colors[1].a > colors[0].a)
+		t.check("bright core is whiter than the body", colors[3].r > colors[2].r)
 		var verts_before: PackedVector3Array = trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var span_before := verts_before[0].distance_to(verts_before[2])
 		trail._process(SwordTrail.LIFETIME * 0.5)
@@ -59,7 +60,7 @@ func run(t) -> void:
 	trail.stop()
 	t.falsy("stop deactivates the trail", trail.is_active())
 	trail.sample(Vector3(1, 0, 0), Vector3(1, 0.5, 0))
-	t.equal("inactive samples are ignored", trail.mesh.surface_get_array_len(0), 6)
+	t.equal("inactive samples are ignored", trail.mesh.surface_get_array_len(0), 10)
 
 	trail._process(SwordTrail.LIFETIME + 0.01)
 	t.falsy("samples expire after their lifetime", trail.visible)

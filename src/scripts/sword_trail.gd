@@ -12,8 +12,12 @@ const MAX_SAMPLES := 24
 const LIFETIME := 0.2
 ## Peak alpha at the cutting edge; the ribbon fades toward the hilt and the tail.
 const PEAK_ALPHA := 1.0
-## Bright steel-blue smear that fades to nothing behind the blade.
-const TINT := Color(0.72, 0.86, 1.0)
+## Saturated steel-blue body of the smear.
+const TINT := Color(0.25, 0.6, 1.0)
+## Near-white edge that keeps the streak readable over the dark stage.
+const CORE_TINT := Color(0.92, 0.97, 1.0)
+## Half-width of the bright core riding the tip path, in viewport world units.
+const CORE_WIDTH := 0.045
 
 var _samples: Array[Dictionary] = []
 var _active := false
@@ -79,6 +83,16 @@ func _build_material() -> StandardMaterial3D:
 	return material
 
 
+## Direction of travel at a sample, from its neighbours, flattened to the view plane.
+func _tangent_at(index: int) -> Vector3:
+	var before: Vector3 = _samples[maxi(index - 1, 0)]["tip"]
+	var after: Vector3 = _samples[mini(index + 1, _samples.size() - 1)]["tip"]
+	var tangent := after - before
+	if tangent.length_squared() < 1e-8:
+		return Vector3.UP
+	return tangent.normalized()
+
+
 func _rebuild() -> void:
 	if _samples.size() < 2:
 		mesh = null
@@ -87,8 +101,8 @@ func _rebuild() -> void:
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	vertices.resize(_samples.size() * 3)
-	colors.resize(_samples.size() * 3)
+	vertices.resize(_samples.size() * 5)
+	colors.resize(_samples.size() * 5)
 	for i in _samples.size():
 		var pose := _samples[i]
 		var fade := 1.0 - clampf(float(pose["age"]) / LIFETIME, 0.0, 1.0)
@@ -100,21 +114,30 @@ func _rebuild() -> void:
 		# Older poses collapse toward the tip, so the band narrows behind the blade.
 		var inner := tip.lerp(root, taper)
 		var middle := inner.lerp(tip, 0.8)
-		vertices[i * 3] = inner
-		vertices[i * 3 + 1] = middle
-		vertices[i * 3 + 2] = tip
-		# Transparent toward the hilt, bright along the cutting edge.
-		colors[i * 3] = Color(TINT, 0.0)
-		colors[i * 3 + 1] = Color(TINT, PEAK_ALPHA * taper * 0.85)
-		colors[i * 3 + 2] = Color(TINT, PEAK_ALPHA * taper)
+		var tangent := _tangent_at(i)
+		var side := Vector3(-tangent.y, tangent.x, 0.0).normalized()
+		var core := CORE_WIDTH * taper
+		vertices[i * 5] = inner
+		vertices[i * 5 + 1] = middle
+		vertices[i * 5 + 2] = tip
+		vertices[i * 5 + 3] = tip - side * core
+		vertices[i * 5 + 4] = tip + side * core
+		# Transparent toward the hilt, bright along the cutting edge, white-hot core.
+		colors[i * 5] = Color(TINT, 0.0)
+		colors[i * 5 + 1] = Color(TINT, PEAK_ALPHA * taper * 0.9)
+		colors[i * 5 + 2] = Color(TINT, PEAK_ALPHA * taper)
+		colors[i * 5 + 3] = Color(CORE_TINT, PEAK_ALPHA * taper)
+		colors[i * 5 + 4] = Color(CORE_TINT, PEAK_ALPHA * taper)
 	for i in _samples.size() - 1:
-		var start := i * 3
-		var next := start + 3
+		var start := i * 5
+		var next := start + 5
 		indices.append_array([
 			start, start + 1, next,
 			start + 1, next + 1, next,
 			start + 1, start + 2, next + 1,
 			start + 2, next + 2, next + 1,
+			start + 3, start + 4, next + 3,
+			start + 4, next + 4, next + 3,
 		])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
