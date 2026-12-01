@@ -153,6 +153,11 @@ var slime_intent_damage := SLIME_ATTACK_DRAIN
 var _sword_base_position := Vector3.ZERO
 var _sword_base_rotation := Vector3.ZERO
 var _sword_model_base := Vector3.ZERO
+var _sword_view: SubViewport
+var _sword_mesh: MeshInstance3D
+var _sword_trail: SwordTrail
+var _blade_tip := Vector3.ZERO
+var _trail_active := false
 var _lantern_model_base := Vector3.ZERO
 var _glow_base_energy := 2.0
 var _idle_time := 0.0
@@ -188,6 +193,7 @@ func _ready() -> void:
 	_sword_base_position = _sword_pivot.position
 	_sword_base_rotation = _sword_pivot.rotation
 	_sword_model_base = _sword_model.position
+	_setup_sword_trail()
 	_lantern_model_base = _lantern_model.position
 	_glow_base_energy = _glow_light.light_energy
 	lantern_used = PlayerInventory.lantern_used or PlayerInventory.vow_lantern_locked_until_rest
@@ -235,6 +241,36 @@ func _process(delta: float) -> void:
 	var sword_up := sword_parent.global_transform.basis.inverse() * Vector3.UP
 	_sword_model.position = _sword_model_base + sword_up * (wave * SWORD_IDLE_BOB * _sword_idle_blend)
 	_lantern_model.position = _lantern_model_base + Vector3.UP * (wave * LANTERN_IDLE_BOB * _lantern_idle_blend)
+	if _trail_active and _sword_trail != null:
+		_sword_trail.sample(_sword_mesh.global_transform * _blade_tip)
+
+
+## Adds the swing trail to the sword's own viewport and finds the blade it should follow.
+func _setup_sword_trail() -> void:
+	_sword_view = $Sword/SubViewport
+	var meshes := _sword_model.find_children("*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		return
+	_sword_mesh = meshes[0] as MeshInstance3D
+	_blade_tip = _find_blade_tip()
+	_sword_trail = SwordTrail.new()
+	_sword_trail.name = "SwordTrail"
+	_sword_view.add_child(_sword_trail)
+
+
+## The vertex farthest from the swing pivot, which is the point of the blade.
+func _find_blade_tip() -> Vector3:
+	var pivot := _sword_mesh.global_transform.affine_inverse() * _sword_pivot.global_position
+	var arrays := _sword_mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tip := Vector3.ZERO
+	var farthest := -1.0
+	for point in points:
+		var distance := point.distance_squared_to(pivot)
+		if distance > farthest:
+			farthest = distance
+			tip = point
+	return tip
 
 
 ## Keeps the slime, claw overlay, intent bubble, and sword target centred on the enemy.
@@ -1221,18 +1257,34 @@ func _play_sword_swing() -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(_sword_pivot, "position",
 		_sword_base_position + Vector3(-0.04, 0.03, 0.0), 0.16)
+	tween.tween_callback(_begin_sword_trail)
 	tween.tween_property(_sword, "position", _sword_slash_position(), 0.18) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(_sword_pivot, "rotation:z", _sword_base_rotation.z - 0.85, 0.18) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(_sword_pivot, "position",
 		_sword_base_position + Vector3(0.35, -0.18, 0.0), 0.18)
+	tween.tween_callback(_end_sword_trail)
 	tween.tween_property(_sword, "position", base, 0.28) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_sword_pivot, "rotation:z", _sword_base_rotation.z, 0.28) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_sword_pivot, "position", _sword_base_position, 0.28)
 	await tween.finished
+
+
+## Starts sampling the blade as the down-stroke begins.
+func _begin_sword_trail() -> void:
+	_trail_active = true
+	if _sword_trail != null:
+		_sword_trail.start()
+
+
+## Stops sampling; the ribbon fades out on its own over `SwordTrail.LIFETIME`.
+func _end_sword_trail() -> void:
+	_trail_active = false
+	if _sword_trail != null:
+		_sword_trail.stop()
 
 
 ## Top-left that centres the lantern inside the drop zone.

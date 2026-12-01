@@ -91,6 +91,12 @@ func run(t) -> void:
 			t.check("sword viewport owns its world", sword_view.own_world_3d)
 			t.truthy("sword viewport has a camera",
 				sword_view.get_node_or_null("Camera3D") is Camera3D)
+			var trail := sword_view.get_node_or_null("SwordTrail") as SwordTrail
+			t.truthy("sword trail exists", trail)
+			if trail != null:
+				t.check("sword trail lives in the sword's world", trail.get_parent() == sword_view)
+				t.falsy("sword trail starts hidden", trail.visible)
+				t.falsy("sword trail starts inactive", trail.is_active())
 			var sword_pivot := sword_view.get_node_or_null("SwordPivot") as Node3D
 			t.truthy("sword pivot exists", sword_pivot)
 			if sword_pivot != null:
