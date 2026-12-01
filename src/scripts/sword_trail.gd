@@ -1,21 +1,19 @@
 class_name SwordTrail
 extends MeshInstance3D
-## Fading streak that follows the blade tip through a swing.
+## Fading ribbon swept by the outer blade through a swing.
 ##
-## Combat pushes the tip position once per frame while a chop runs. The streak keeps the
-## last few positions and draws a soft-edged ribbon through them: brightest along its core,
-## transparent at the edges, thinning to a point at the tail. That reads as motion blur
-## without a shader or a captured frame. It lives inside the sword's SubViewport, so its
-## points are already in that world's space and the camera looks down -Z.
+## Combat feeds the blade tip and a point partway down the blade each frame. The trail
+## keeps the last poses and sweeps a band between them: the current pose spans the whole
+## tip-to-mid-blade edge, and older poses shrink toward the tip as they fade, so the smear
+## tapers off behind the sword. It lives inside the sword's SubViewport, so its points are
+## already in that world's space and the camera looks down -Z.
 
 const MAX_SAMPLES := 24
 const LIFETIME := 0.2
-## Peak alpha of the streak's core; the edges fade to nothing.
-const PEAK_ALPHA := 0.8
+## Peak alpha at the cutting edge; the ribbon fades toward the hilt and the tail.
+const PEAK_ALPHA := 1.0
 ## Bright steel-blue smear that fades to nothing behind the blade.
-const TINT := Color(0.62, 0.8, 1.0)
-## Half-width of the streak at its head, in viewport world units.
-const WIDTH := 0.07
+const TINT := Color(0.72, 0.86, 1.0)
 
 var _samples: Array[Dictionary] = []
 var _active := false
@@ -40,11 +38,11 @@ func is_active() -> bool:
 	return _active
 
 
-## Records the blade tip at its current pose. Only the last MAX_SAMPLES are kept.
-func sample(tip: Vector3) -> void:
+## Records the blade's cutting edge at its current pose. Only the last MAX_SAMPLES are kept.
+func sample(tip: Vector3, root: Vector3) -> void:
 	if not _active:
 		return
-	_samples.append({"tip": tip, "age": 0.0})
+	_samples.append({"tip": tip, "root": root, "age": 0.0})
 	while _samples.size() > MAX_SAMPLES:
 		_samples.pop_front()
 	_rebuild()
@@ -81,16 +79,6 @@ func _build_material() -> StandardMaterial3D:
 	return material
 
 
-## Direction of travel at a sample, from its neighbours, flattened to the view plane.
-func _tangent_at(index: int) -> Vector3:
-	var before: Vector3 = _samples[maxi(index - 1, 0)]["tip"]
-	var after: Vector3 = _samples[mini(index + 1, _samples.size() - 1)]["tip"]
-	var tangent := after - before
-	if tangent.length_squared() < 1e-8:
-		return Vector3.UP
-	return tangent.normalized()
-
-
 func _rebuild() -> void:
 	if _samples.size() < 2:
 		mesh = null
@@ -104,17 +92,21 @@ func _rebuild() -> void:
 	for i in _samples.size():
 		var pose := _samples[i]
 		var fade := 1.0 - clampf(float(pose["age"]) / LIFETIME, 0.0, 1.0)
+		# Fade along the ribbon as well as with age, so the tail always dissolves.
+		var along := float(i + 1) / float(_samples.size())
+		var taper := fade * along
 		var tip: Vector3 = pose["tip"]
-		var tangent := _tangent_at(i)
-		var side := Vector3(-tangent.y, tangent.x, 0.0).normalized()
-		var half := WIDTH * fade
-		vertices[i * 3] = tip - side * half
-		vertices[i * 3 + 1] = tip
-		vertices[i * 3 + 2] = tip + side * half
-		# Soft edges around a bright core, so the ribbon reads as a streak of light.
+		var root: Vector3 = pose["root"]
+		# Older poses collapse toward the tip, so the band narrows behind the blade.
+		var inner := tip.lerp(root, taper)
+		var middle := inner.lerp(tip, 0.8)
+		vertices[i * 3] = inner
+		vertices[i * 3 + 1] = middle
+		vertices[i * 3 + 2] = tip
+		# Transparent toward the hilt, bright along the cutting edge.
 		colors[i * 3] = Color(TINT, 0.0)
-		colors[i * 3 + 1] = Color(TINT, PEAK_ALPHA * fade)
-		colors[i * 3 + 2] = Color(TINT, 0.0)
+		colors[i * 3 + 1] = Color(TINT, PEAK_ALPHA * taper * 0.85)
+		colors[i * 3 + 2] = Color(TINT, PEAK_ALPHA * taper)
 	for i in _samples.size() - 1:
 		var start := i * 3
 		var next := start + 3

@@ -35,24 +35,30 @@ func run(t) -> void:
 
 	trail.start()
 	t.check("start activates the trail", trail.is_active())
-	trail.sample(Vector3.ZERO)
+	trail.sample(Vector3.ZERO, Vector3(0, 0.5, 0))
 	t.truthy("one sample draws nothing", trail.mesh == null)
 	t.falsy("one sample stays hidden", trail.visible)
 
-	trail.sample(Vector3(0.2, 0, 0))
+	trail.sample(Vector3(0.2, 0, 0), Vector3(0.2, 0.5, 0))
 	t.truthy("two samples build a ribbon", trail.mesh != null)
 	t.check("the ribbon becomes visible", trail.visible)
 	if trail.mesh != null:
 		t.equal("ribbon has one surface", trail.mesh.get_surface_count(), 1)
-		t.equal("ribbon has three vertices per sample", trail.mesh.surface_get_array_len(0), 6)
-		t.equal("ribbon has one soft-edged segment", trail.mesh.surface_get_array_index_len(0), 12)
+		t.equal("ribbon has three vertices per pose", trail.mesh.surface_get_array_len(0), 6)
+		t.equal("ribbon has one swept segment", trail.mesh.surface_get_array_index_len(0), 12)
 		var colors: PackedColorArray = trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-		t.check("ribbon core is brighter than its edges",
-			colors[1].a > colors[0].a and colors[1].a > colors[2].a)
+		t.check("ribbon is brightest at the cutting edge",
+			colors[2].a > colors[1].a and colors[1].a > colors[0].a)
+		var verts_before: PackedVector3Array = trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var span_before := verts_before[0].distance_to(verts_before[2])
+		trail._process(SwordTrail.LIFETIME * 0.5)
+		var verts_after: PackedVector3Array = trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		t.check("older poses taper toward the tip",
+			verts_after[0].distance_to(verts_after[2]) < span_before)
 
 	trail.stop()
 	t.falsy("stop deactivates the trail", trail.is_active())
-	trail.sample(Vector3(1, 0, 0))
+	trail.sample(Vector3(1, 0, 0), Vector3(1, 0.5, 0))
 	t.equal("inactive samples are ignored", trail.mesh.surface_get_array_len(0), 6)
 
 	trail._process(SwordTrail.LIFETIME + 0.01)
@@ -60,8 +66,8 @@ func run(t) -> void:
 	t.truthy("an expired trail drops its mesh", trail.mesh == null)
 
 	trail.start()
-	trail.sample(Vector3.ZERO)
-	trail.sample(Vector3(0.2, 0, 0))
+	trail.sample(Vector3.ZERO, Vector3(0, 0.5, 0))
+	trail.sample(Vector3(0.2, 0, 0), Vector3(0.2, 0.5, 0))
 	trail.clear()
 	t.falsy("clear hides the trail", trail.visible)
 	t.truthy("clear drops the mesh", trail.mesh == null)

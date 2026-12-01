@@ -32,6 +32,8 @@ const LANTERN_SPENT_TINT := Color(0.55, 0.55, 0.55, 0.45)
 const SWORD_DROP_RADIUS := 180.0
 const SWORD_RETURN_SECONDS := 0.18
 const SWORD_HIGHLIGHT_TINT := Color(1.15, 1.15, 1.15, 1.0)
+## How far down the blade the swing trail reaches, as a fraction of tip-to-pivot.
+const SWORD_TRAIL_SPAN := 0.42
 const IDLE_BOB_SECONDS := 2.4
 const IDLE_BOB_FADE_SECONDS := 0.25
 const SWORD_IDLE_BOB := 0.08
@@ -157,6 +159,7 @@ var _sword_view: SubViewport
 var _sword_mesh: MeshInstance3D
 var _sword_trail: SwordTrail
 var _blade_tip := Vector3.ZERO
+var _blade_root := Vector3.ZERO
 var _trail_active := false
 var _lantern_model_base := Vector3.ZERO
 var _glow_base_energy := 2.0
@@ -242,7 +245,8 @@ func _process(delta: float) -> void:
 	_sword_model.position = _sword_model_base + sword_up * (wave * SWORD_IDLE_BOB * _sword_idle_blend)
 	_lantern_model.position = _lantern_model_base + Vector3.UP * (wave * LANTERN_IDLE_BOB * _lantern_idle_blend)
 	if _trail_active and _sword_trail != null:
-		_sword_trail.sample(_sword_mesh.global_transform * _blade_tip)
+		var blade := _sword_mesh.global_transform
+		_sword_trail.sample(blade * _blade_tip, blade * _blade_root)
 
 
 ## Adds the swing trail to the sword's own viewport and finds the blade it should follow.
@@ -252,15 +256,16 @@ func _setup_sword_trail() -> void:
 	if meshes.is_empty():
 		return
 	_sword_mesh = meshes[0] as MeshInstance3D
-	_blade_tip = _find_blade_tip()
+	var pivot := _sword_mesh.global_transform.affine_inverse() * _sword_pivot.global_position
+	_blade_tip = _find_blade_tip(pivot)
+	_blade_root = _blade_tip.lerp(pivot, SWORD_TRAIL_SPAN)
 	_sword_trail = SwordTrail.new()
 	_sword_trail.name = "SwordTrail"
 	_sword_view.add_child(_sword_trail)
 
 
 ## The vertex farthest from the swing pivot, which is the point of the blade.
-func _find_blade_tip() -> Vector3:
-	var pivot := _sword_mesh.global_transform.affine_inverse() * _sword_pivot.global_position
+func _find_blade_tip(pivot: Vector3) -> Vector3:
 	var arrays := _sword_mesh.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var tip := Vector3.ZERO
