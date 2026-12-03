@@ -12,6 +12,7 @@ const SKY_TRIGGER_SCROLL := 360.0
 @onready var _connections: Control = %Connections
 @onready var _node_layer: Control = %NodeLayer
 @onready var _regenerate_button: Button = %RegenerateButton
+@onready var _return_button: Button = %ReturnButton
 @onready var _cracked_sky: MapCrackedSky = %CrackedSky
 @onready var _embedded_layer: Control = %EmbeddedLayer
 @onready var _sky_fill: ColorRect = %BarFill
@@ -25,6 +26,7 @@ var _game_over_shown := false
 func _ready() -> void:
 	HandCursor.install()
 	_regenerate_button.pressed.connect(_on_regenerate_pressed)
+	_return_button.pressed.connect(_on_return_pressed)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll_changed)
 	if TestMode.is_full():
 		EncounterFlow.embed_handler = _handle_encounter_embed
@@ -224,6 +226,10 @@ func _focus(node: MapNodeData) -> void:
 	var bar := _scroll.get_v_scroll_bar()
 	var range_max := int(maxf(bar.max_value - bar.page, 0.0))
 	_scroll.scroll_vertical = clampi(int(node.position.y - _scroll.size.y / 2.0), 0, range_max)
+
+
+func _on_return_pressed() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func _on_regenerate_pressed() -> void:

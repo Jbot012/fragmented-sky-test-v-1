@@ -4,8 +4,8 @@ extends "res://tests/harness.gd"
 ## The checks pin the layout the user asked for: slime facing the viewer and dimmed, a 3D sword
 ## bottom-left with its tip angled inward toward the slime, a 3D lantern bottom-right with the
 ## bag outside it, energy top-right, a vignette that darkens the world without covering the
-## HUD, drifting shadow motes, the two hidden drag-and-drop zones, a full-screen claw overlay,
-## and the hidden end screen. Gameplay rules live in `test_combat_actions.gd`.
+## HUD, the two hidden drag-and-drop zones, a full-screen claw overlay, and the hidden end
+## screen. Gameplay rules live in `test_combat_actions.gd`.
 
 const COMBAT_SCENE := "res://src/scenes/combat_screen.tscn"
 const COMBAT_SCRIPT := "res://src/scripts/combat_screen.gd"
@@ -250,20 +250,8 @@ func run(t) -> void:
 		if sword != null:
 			t.check("HUD draws over the vignette", sword.get_index() > vignette.get_index())
 
-	# --- drifting shadow motes ----------------------------------------------------------------
-	var motes := combat.get_node_or_null("ShadowMotes") as Control
-	t.truthy("shadow motes exist", motes)
-	if motes != null:
-		var rect := motes.get_global_rect()
-		t.check("shadow motes cover the screen",
-			rect.position.is_equal_approx(Vector2.ZERO) and rect.size.is_equal_approx(size),
-			"rect=%s size=%s" % [rect, size])
-		t.truthy("shadow motes carry their own script", motes.get_script() != null)
-		t.equal("shadow motes ignore mouse input", motes.mouse_filter,
-			Control.MOUSE_FILTER_IGNORE)
-		if vignette != null:
-			t.check("shadow motes draw over the vignette",
-				motes.get_index() > vignette.get_index())
+	# --- removed shadow motes overlay ---------------------------------------------------------
+	t.falsy("shadow motes overlay is gone", combat.get_node_or_null("ShadowMotes"))
 
 	# --- claw overlay -------------------------------------------------------------------------
 	var claw := combat.get_node_or_null("%ClawMarks") as AnimatedSprite2D

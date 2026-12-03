@@ -20,6 +20,7 @@ enum State { CHOICE, FADING_OUT, REWARD, VOW, DONE }
 @onready var _vow_text: Label = %VowText
 @onready var _vow_buttons: VBoxContainer = %VowButtons
 @onready var _fade: ColorRect = %Fade
+@onready var _return_button: Button = %ReturnButton
 
 var _state := State.CHOICE
 var _reward_summary := ""
@@ -59,12 +60,20 @@ func _ready() -> void:
 	_pray_button.pressed.connect(_on_pray_pressed)
 	_replenish_button.pressed.connect(_on_replenish_pressed)
 	_reward_continue.pressed.connect(_on_reward_continue_pressed)
+	# The isolated Rest Test gets a visible way out; the embedded full-run rest keeps its flow.
+	_return_button.visible = not EncounterFlow.embed_handler.is_valid()
+	_return_button.text = "Return to Menu"
+	_return_button.pressed.connect(_on_return_pressed)
 	_build_vow_buttons()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _state == State.CHOICE:
 		EncounterFlow.leave(get_tree())
+
+
+func _on_return_pressed() -> void:
+	EncounterFlow.leave(get_tree())
 
 
 func _on_pray_pressed() -> void:

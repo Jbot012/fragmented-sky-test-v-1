@@ -117,6 +117,7 @@ func _on_clear_pressed() -> void:
 
 func _on_combat_pressed() -> void:
 	CombatScreen.return_scene_override = "res://src/scenes/combat_item_test.tscn"
+	CombatScreen.embed_handler = Callable()
 	get_tree().change_scene_to_file(COMBAT_SCENE)
 
 

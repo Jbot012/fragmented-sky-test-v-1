@@ -56,6 +56,16 @@ layout_mode = 2
 size_flags_vertical = 3
 text = "Combat Item Test"
 
+[node name="Multi-Enemy Combat Test" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Multi-Enemy Combat Test"
+
+[node name="Big Boy Combat Test" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Big Boy Combat Test"
+
 [node name="Rest Test" type="Button" parent="VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -66,4 +76,6 @@ text = "Rest Test"
 [connection signal="pressed" from="VBoxContainer/NPC Encounter" to="." method="_on_npc_encounter_pressed"]
 [connection signal="pressed" from="VBoxContainer/Full Run" to="." method="_on_full_run_pressed"]
 [connection signal="pressed" from="VBoxContainer/Combat Item Test" to="." method="_on_combat_item_test_pressed"]
+[connection signal="pressed" from="VBoxContainer/Multi-Enemy Combat Test" to="." method="_on_multi_enemy_combat_test_pressed"]
+[connection signal="pressed" from="VBoxContainer/Big Boy Combat Test" to="." method="_on_big_boy_combat_test_pressed"]
 [connection signal="pressed" from="VBoxContainer/Rest Test" to="." method="_on_rest_test_pressed"]

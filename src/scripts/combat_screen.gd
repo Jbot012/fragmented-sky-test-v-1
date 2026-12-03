@@ -5,11 +5,15 @@ extends Control
 ## The slime idles in the dark while the 3D sword and lantern, the 2D bag and the energy
 ## counter frame the view. The sword spends energy and ends the turn; the lantern is dragged
 ## into a glowing drop zone for a one-time energy boost, then returns to the hotbar dimmed;
-## the bag opens an empty inventory panel. Every sword swing is answered by the slime's hurt
-## animation, then its attack and a full-screen claw overlay. Five sword hits kill the slime
-## and end the combat in victory. Energy is not refilled: every non-lethal exchange costs 2
-## (the sword and the slime's claw), and reaching zero always ends in defeat, even on the
-## killing blow.
+## the bag opens an empty inventory panel. Every sword swing is answered by the enemy's hurt
+## animation, then its attack and a full-screen claw overlay. Enemy health is rolled per fight
+## and the killing blow opens the reward screen. Energy is not refilled: every non-lethal
+## exchange costs the attack plus the enemy's claw, and reaching zero always ends in defeat,
+## even on the killing blow.
+##
+## The menu can also launch this same scene in enemy test modes: a random ring of one to five
+## enemies (mostly slimes, rarely one Big Boy) sits on a lazy-susan with per-enemy health bars,
+## or a single Big Boy fills the stage. The main run still uses one slime.
 
 const IDLE_DIR := "res://assets/Enemies/Slime/Idle/Idle_Slime-%d.png"
 const IDLE_FRAMES := 12
@@ -21,6 +25,22 @@ const ATTACK_FRAMES := 15
 const CLAW_DIR := "res://assets/Animated hits/Claw_or_Slash/Clawslice-%d.png"
 const CLAW_FRAMES := 6
 const ACTION_FPS := 12.0
+const BIG_BOY_IDLE_DIR := "res://assets/Enemies/Big Boy/Idle/Big_Boy_Idle-%d.png"
+const BIG_BOY_IDLE_FRAMES := 6
+const BIG_BOY_IDLE_FPS := 5.0
+const BIG_BOY_HURT_DIR := "res://assets/Enemies/Big Boy/Hurt/Big_Boy_Hit-%d.png"
+const BIG_BOY_HURT_FRAMES := 6
+const BIG_BOY_ATTACK_1_DIR := "res://assets/Enemies/Big Boy/Attack 1/Big_Boy_Attack_1-%d.png"
+const BIG_BOY_ATTACK_1_FRAMES := 9
+const BIG_BOY_ATTACK_1_DAMAGE := 3
+const BIG_BOY_ATTACK_2_DIR := "res://assets/Enemies/Big Boy/Attack 2/Big_Boy_Attack_2-%d.png"
+const BIG_BOY_ATTACK_2_FRAMES := 12
+const BIG_BOY_ATTACK_2_DAMAGE := 5
+const BIG_BOY_ACTION_FPS := 10.0
+const BIG_BOY_CLAW_START_SECONDS := 0.45
+const BIG_BOY_SCALE := 0.36
+const BIG_BOY_CENTER_OFFSET := Vector2(0, 46)
+const BIG_BOY_MAX_HP := 7
 const START_ENERGY := 20
 const INVENTORY_FULL_POPUP_SCENE := preload("res://src/scenes/ui/inventory_full_popup.tscn")
 const LANTERN_GAIN := 3
@@ -47,7 +67,40 @@ const DEATH_FADE_SECONDS := 0.5
 const MENU_SCENE := "res://src/scenes/menu.tscn"
 const COMBAT_ITEM_TEST_SCENE := "res://src/scenes/combat_item_test.tscn"
 
+## Multi-enemy test tuning. Only used when the menu launches the combat scene in test mode.
+const MULTI_ENEMY_MIN := 1
+const MULTI_ENEMY_MAX := 5
+## Chance a random ring contains one Big Boy; slimes stay much more common than him.
+const MULTI_BIG_BOY_CHANCE := 0.15
+const MULTI_SLIME_MIN_HP := 2
+const MULTI_SLIME_MAX_HP := 3
+const MULTI_START_ENERGY := 30
+const CAROUSEL_RADIUS := 280.0
+const CAROUSEL_DEPTH := 80.0
+const CAROUSEL_FRONT_SCALE := 0.54
+const CAROUSEL_BACK_SCALE := 0.34
+const BIG_BOY_CAROUSEL_FRONT_SCALE := 0.36
+const BIG_BOY_CAROUSEL_BACK_SCALE := 0.24
+const CAROUSEL_CENTER_OFFSET := Vector2(0, 25)
+const CAROUSEL_ROTATE_SECONDS := 0.3
+const MULTI_HUE_SPREAD := 0.18
+const HEALTH_BAR_HEIGHT := 8.0
+const SLIME_HEALTH_BAR_LOCAL_Y := 252.0
+const BIG_BOY_HEALTH_BAR_LOCAL_Y := 620.0
+const MULTI_HEALTH_BAR_MIN_WIDTH := 70.0
+const MULTI_HEALTH_BAR_MAX_WIDTH := 100.0
+const BIG_BOY_HEALTH_BAR_WIDTH := 120.0
+const BIG_BOY_SHADOW_LOCAL_Y := 630.0
+const BIG_BOY_SHADOW_SCALE := Vector2(3.2, 0.55)
+const BIG_BOY_SHADOW_ALPHA := 0.5
+
 static var return_scene_override := ""
+## Set by the menu to launch the full combat scene with the lazy-susan enemy ring.
+static var force_multi_enemy_test := false
+## Set by the menu to launch the full combat scene with a single Big Boy.
+static var force_big_boy_test := false
+## Test-only override for the multi ring composition. Empty means roll randomly.
+static var force_multi_kinds: Array[bool] = []
 ## When set, scene returns are routed through the host instead of changing scenes.
 static var embed_handler: Callable = Callable()
 ## When true, combat actions tick the shared sky health bar.
@@ -60,7 +113,7 @@ const DROP_CHANCE := 0.15
 const DROP_RETAIN_CHANCE := 0.04
 const REWARD_GOLD := 20
 const REWARD_ENERGY := 1
-const ATTACK_ICON := preload("res://assets/Energy_icon.png")
+const ATTACK_ICON := preload("res://assets/Enemies/Icons/Enemy_Attack_Icon.png")
 const CLAW_SHADER := """
 shader_type canvas_item;
 
@@ -75,6 +128,19 @@ void fragment() {
 
 enum Phase { PLAYER, SLIME, REWARD, DEFEAT, VICTORY }
 enum Action { SWORD, LANTERN, BAG }
+
+
+class Enemy:
+	var sprite: AnimatedSprite2D
+	var health_bar: ProgressBar
+	var tint := Color(0.55, 0.6, 0.68, 1.0)
+	var hp := 1
+	var max_hp := 1
+	var base_angle := 0.0
+	var alive := true
+	var is_big_boy := false
+	## Big Boy attack 1 or 2; ignored by slimes.
+	var attack_variant := 0
 
 signal action_started(action: int)
 signal action_finished(action: int)
@@ -96,6 +162,7 @@ signal claw_marks_hidden
 @onready var _end_hint: Label = %EndHint
 @onready var _end_rewards: RichTextLabel = %EndRewards
 @onready var _return_button: Button = %ReturnButton
+@onready var _menu_button: Button = %MenuButton
 @onready var _sword: SubViewportContainer = $Sword
 @onready var _lantern: SubViewportContainer = $Lantern
 @onready var _bag: TextureRect = $Bag
@@ -141,6 +208,15 @@ var attacks_made := 0
 var slime_enraged := false
 var slime_intent_damage := SLIME_ATTACK_DRAIN
 
+var _multi_enemy := false
+var _big_boy := false
+var _big_boy_attack := 0
+var _enemies: Array[Enemy] = []
+var _carousel_angle := 0.0
+var _carousel_rotating := false
+var _carousel_tween: Tween
+var _big_boy_health_bar: ProgressBar
+
 var _sword_base_position := Vector3.ZERO
 var _sword_base_rotation := Vector3.ZERO
 var _sword_model_base := Vector3.ZERO
@@ -169,11 +245,23 @@ var _lantern_highlight_tween: Tween
 
 func _ready() -> void:
 	HandCursor.install()
+	_multi_enemy = force_multi_enemy_test
+	_big_boy = force_big_boy_test and not _multi_enemy
+	force_multi_enemy_test = false
+	force_big_boy_test = false
 	_inventory_popup = INVENTORY_FULL_POPUP_SCENE.instantiate()
 	add_child(_inventory_popup)
 	_progress_damage_bonus = _get_progress_damage_bonus()
-	slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
-	slime_hp = slime_max_hp
+	if _big_boy:
+		slime_max_hp = BIG_BOY_MAX_HP
+		slime_hp = slime_max_hp
+		_slime.scale = Vector2.ONE * BIG_BOY_SCALE
+		# The scene's blue-grey slime tint muddies the Big Boy's own palette.
+		_slime.modulate = Color.WHITE
+		_roll_big_boy_intent()
+	elif not _multi_enemy:
+		slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
+		slime_hp = slime_max_hp
 	_sword_base_position = _sword_pivot.position
 	_sword_base_rotation = _sword_pivot.rotation
 	_sword_model_base = _sword_model.position
@@ -194,14 +282,24 @@ func _ready() -> void:
 	_lantern.gui_input.connect(_on_lantern_gui_input)
 	_bag.gui_input.connect(_on_bag_gui_input)
 	_return_button.pressed.connect(_on_return_to_menu_pressed)
-	_slime.sprite_frames = _build_slime_frames()
+	_menu_button.pressed.connect(_on_quick_exit_pressed)
+	_slime.sprite_frames = _build_big_boy_frames() if _big_boy else _build_slime_frames()
 	_slime.play("idle")
 	_claw.sprite_frames = _build_claw_frames()
 	_claw.material = _build_claw_material()
 	_claw.hide()
+	if _multi_enemy:
+		_setup_multi_enemies()
+		energy = MULTI_START_ENERGY
+	elif _big_boy:
+		_big_boy_health_bar = _attach_health_bar(_slime)
+		_add_big_boy_shadow(_slime)
 	_intent_icon.texture = ATTACK_ICON
 	_end_rewards.hide()
 	_return_button.text = _return_button_text()
+	# In a full run this skips the fight; isolated tests use it to return.
+	_menu_button.visible = true
+	_menu_button.text = "Skip" if embed_handler.is_valid() else _return_button_text()
 	_update_hud()
 	_build_bag()
 	_refresh_intent()
@@ -226,10 +324,16 @@ func _process(delta: float) -> void:
 	_lantern_model.position = _lantern_model_base + Vector3.UP * (wave * LANTERN_IDLE_BOB * _lantern_idle_blend)
 
 
-## Keeps the slime, claw overlay, intent bubble, and sword target centred on the enemy.
+## Keeps the target enemy, claw overlay, intent bubble, and sword target laid out on screen.
 func _layout_stage() -> void:
 	var centre := size * 0.5
-	_slime.position = centre
+	if _multi_enemy:
+		_layout_carousel()
+	else:
+		_slime.position = centre + (BIG_BOY_CENTER_OFFSET if _big_boy else Vector2.ZERO)
+		if _big_boy and _big_boy_health_bar != null:
+			_layout_attached_health_bar(_big_boy_health_bar, _slime,
+				BIG_BOY_HEALTH_BAR_WIDTH, BIG_BOY_HEALTH_BAR_LOCAL_Y)
 	_claw.position = centre
 	_layout_sword_drop_zone()
 	_layout_intent_bubble()
@@ -247,16 +351,22 @@ func _layout_sword_drop_zone() -> void:
 	if not is_instance_valid(_sword_drop_zone):
 		return
 	var zone_size := _sword_drop_zone.size
-	_sword_drop_zone.position = _slime.position - zone_size * 0.5 + Vector2(0, 10)
+	_sword_drop_zone.position = _active_position() - zone_size * 0.5 + Vector2(0, 10)
 
 
 func _layout_intent_bubble() -> void:
 	if not is_instance_valid(_intent_bubble) or not _intent_bubble.visible:
 		return
 	var bubble_size := _intent_bubble.size
+	# The drawn bubble body sits in the upper half of the texture; the tail points down-left.
+	var front_is_big_boy := _big_boy
+	if _multi_enemy:
+		var front := _front_enemy()
+		front_is_big_boy = front != null and front.is_big_boy
+	var gap := 280.0 if front_is_big_boy else 250.0
 	_intent_bubble.position = Vector2(
-		_slime.position.x - bubble_size.x * 0.5,
-		_slime.position.y - 250.0)
+		_active_position().x - bubble_size.x * 0.5,
+		_active_position().y - bubble_size.y * 0.452 - gap)
 
 
 func _get_progress_damage_bonus() -> int:
@@ -274,11 +384,388 @@ func _get_progress_damage_bonus() -> int:
 	return 3
 
 
+# --- multi-enemy carousel ------------------------------------------------------------------
+
+## Builds the lazy-susan ring once: the scene's Slime becomes enemy 0 and extra enemies are
+## cloned beside it. The front enemy is always the one used by the sword and intent bubble.
+func _setup_multi_enemies(allow_big_boy := true) -> void:
+	_enemies.clear()
+	_carousel_angle = 0.0
+	var kinds: Array[bool] = force_multi_kinds.duplicate()
+	force_multi_kinds.clear()
+	if kinds.is_empty():
+		kinds = _roll_multi_kinds(allow_big_boy)
+	var count := kinds.size()
+	var slime_frames := _build_slime_frames()
+	var big_boy_frames: SpriteFrames = null
+	for kind in kinds:
+		if kind:
+			big_boy_frames = _build_big_boy_frames()
+			break
+	var base_tint := Color(0.55, 0.6, 0.68)
+	var slime_total := kinds.count(false)
+	var slime_ordinal := 0
+	for i in count:
+		var enemy := Enemy.new()
+		var is_big_boy := kinds[i]
+		enemy.is_big_boy = is_big_boy
+		if is_big_boy:
+			enemy.hp = BIG_BOY_MAX_HP
+			enemy.attack_variant = randi_range(1, 2)
+			# Keep the Big Boy's own palette; only the depth shading darkens him.
+			enemy.tint = Color.WHITE
+		else:
+			enemy.hp = randi_range(MULTI_SLIME_MIN_HP, MULTI_SLIME_MAX_HP)
+			# Duplicates fan out across a narrow hue range so each slime is distinguishable.
+			var hue_offset := 0.0
+			if slime_total > 1:
+				hue_offset = (float(slime_ordinal) / float(slime_total - 1) - 0.5) \
+					* MULTI_HUE_SPREAD
+			enemy.tint = Color.from_hsv(fposmod(base_tint.h + hue_offset, 1.0),
+				base_tint.s, base_tint.v)
+			slime_ordinal += 1
+		enemy.max_hp = enemy.hp
+		if count == 2:
+			# Two enemies sit side-to-side on the lazy-susan, never directly behind.
+			enemy.base_angle = float(i) * PI * 0.5
+		else:
+			enemy.base_angle = float(i) * TAU / float(count)
+		if i == 0:
+			enemy.sprite = _slime
+		else:
+			var sprite := AnimatedSprite2D.new()
+			sprite.centered = true
+			add_child(sprite)
+			move_child(sprite, _slime.get_index() + 1)
+			enemy.sprite = sprite
+		enemy.sprite.sprite_frames = big_boy_frames if is_big_boy else slime_frames
+		enemy.sprite.play("idle")
+		if is_big_boy:
+			_add_big_boy_shadow(enemy.sprite)
+		enemy.health_bar = _attach_health_bar(enemy.sprite)
+		_enemies.append(enemy)
+	_apply_height_hierarchy_start()
+	var front := _front_enemy()
+	if front != null:
+		slime_max_hp = front.max_hp
+		slime_hp = front.hp
+	else:
+		slime_max_hp = _enemies[0].max_hp
+		slime_hp = _enemies[0].hp
+
+
+## Tall enemies such as Big Boy never start in front; shorter targets win the starting sightline.
+func _apply_height_hierarchy_start() -> void:
+	if not _multi_enemy or _enemies.is_empty():
+		return
+	var front: Enemy = null
+	for enemy in _enemies:
+		if not enemy.alive:
+			continue
+		if front == null or _enemy_height(enemy) < _enemy_height(front):
+			front = enemy
+	if front != null:
+		_carousel_angle = fposmod(-front.base_angle, TAU)
+
+
+func _enemy_height(enemy: Enemy) -> float:
+	var base_scale := BIG_BOY_CAROUSEL_FRONT_SCALE if enemy.is_big_boy \
+		else CAROUSEL_FRONT_SCALE
+	var texture: Texture2D = enemy.sprite.sprite_frames.get_frame_texture("idle", 0)
+	if texture == null:
+		return 0.0
+	return texture.get_size().y * base_scale
+
+
+## Rolls 1-5 enemies. Slimes are the common result; a Big Boy can appear at most once.
+## The real run will also gate him to the upper half of the map by passing allow_big_boy=false.
+func _roll_multi_kinds(allow_big_boy := true) -> Array[bool]:
+	var count := randi_range(MULTI_ENEMY_MIN, MULTI_ENEMY_MAX)
+	var kinds: Array[bool] = []
+	for i in count:
+		kinds.append(false)
+	if allow_big_boy and count > 0 and randf() < MULTI_BIG_BOY_CHANCE:
+		kinds[randi_range(0, count - 1)] = true
+	return kinds
+
+
+func _living_enemy_count() -> int:
+	var count := 0
+	for enemy in _enemies:
+		if enemy.alive:
+			count += 1
+	return count
+
+
+## The enemy nearest the camera: the one the player attacks and the one that can be hit.
+func _front_enemy() -> Enemy:
+	if not _multi_enemy:
+		return null
+	var best: Enemy = null
+	var best_depth := -2.0
+	for enemy in _enemies:
+		if not enemy.alive:
+			continue
+		var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+		var depth := cos(rel)
+		if depth > best_depth:
+			best_depth = depth
+			best = enemy
+	return best
+
+
+## Screen position of the current target, shared by the sword, drop zone, and intent bubble.
+func _active_position() -> Vector2:
+	if _multi_enemy:
+		var enemy := _front_enemy()
+		if enemy != null:
+			return enemy.sprite.position
+	return _slime.position
+
+
+## Places enemies on a lazy-susan ring; the front enemy is centred for selection.
+func _layout_carousel() -> void:
+	if not _multi_enemy:
+		return
+	var centre := size * 0.5 + CAROUSEL_CENTER_OFFSET
+	for enemy in _enemies:
+		if not enemy.alive:
+			continue
+		var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+		var depth := cos(rel)
+		var t := (depth + 1.0) * 0.5
+		enemy.sprite.position = centre + Vector2(
+			sin(rel) * CAROUSEL_RADIUS,
+			depth * CAROUSEL_DEPTH)
+		var sprite_scale := lerpf(
+			BIG_BOY_CAROUSEL_BACK_SCALE if enemy.is_big_boy else CAROUSEL_BACK_SCALE,
+			BIG_BOY_CAROUSEL_FRONT_SCALE if enemy.is_big_boy else CAROUSEL_FRONT_SCALE,
+			t)
+		enemy.sprite.scale = Vector2.ONE * sprite_scale
+		var tint := enemy.tint
+		enemy.sprite.modulate = Color(
+			lerpf(tint.r * 0.55, tint.r, t),
+			lerpf(tint.g * 0.55, tint.g, t),
+			lerpf(tint.b * 0.55, tint.b, t),
+			lerpf(0.4, 1.0, t))
+		var bar_width := BIG_BOY_HEALTH_BAR_WIDTH if enemy.is_big_boy \
+			else lerpf(MULTI_HEALTH_BAR_MIN_WIDTH, MULTI_HEALTH_BAR_MAX_WIDTH, t)
+		var bar_y := BIG_BOY_HEALTH_BAR_LOCAL_Y if enemy.is_big_boy \
+			else SLIME_HEALTH_BAR_LOCAL_Y
+		_layout_attached_health_bar(enemy.health_bar, enemy.sprite, bar_width, bar_y)
+	# Draw back-to-front so an overlapping back slime never covers the target.
+	var ordered: Array[Enemy] = []
+	for enemy in _enemies:
+		if enemy.alive:
+			ordered.append(enemy)
+	ordered.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return cos(wrapf(a.base_angle + _carousel_angle, -PI, PI)) \
+			< cos(wrapf(b.base_angle + _carousel_angle, -PI, PI)))
+	var first_index := $Background.get_index() + 1
+	for i in ordered.size():
+		move_child(ordered[i].sprite, first_index + i)
+
+
+func _layout_target_markers() -> void:
+	_layout_sword_drop_zone()
+	_layout_intent_bubble()
+
+
+## Copies the front enemy's health into the combat stats the sword code already uses.
+func _sync_stats_from_front() -> void:
+	if not _multi_enemy:
+		return
+	var enemy := _front_enemy()
+	if enemy == null:
+		return
+	slime_hp = enemy.hp
+	slime_max_hp = enemy.max_hp
+
+
+## Re-points the sword, drop zone, intent bubble, and HUD at the new front enemy.
+func _refresh_target() -> void:
+	_sync_stats_from_front()
+	_layout_target_markers()
+	_refresh_intent()
+	_update_hud()
+
+
+## Finds the nearest living enemy clockwise (right) or counter-clockwise (left).
+func _neighbour_enemy(direction: int) -> Enemy:
+	var side_best: Enemy = null
+	var side_score := INF
+	for enemy in _enemies:
+		if not enemy.alive:
+			continue
+		var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+		if direction > 0 and rel > 0.05:
+			if rel < side_score:
+				side_score = rel
+				side_best = enemy
+		elif direction < 0 and rel < -0.05:
+			var score := -rel
+			if score < side_score:
+				side_score = score
+				side_best = enemy
+	if side_best != null:
+		return side_best
+	# Only the other side is populated: take the nearest enemy anyway.
+	var fallback: Enemy = null
+	var fallback_score := INF
+	for enemy in _enemies:
+		if not enemy.alive:
+			continue
+		var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+		if absf(rel) < 0.05:
+			continue
+		var distance := absf(rel)
+		if distance < fallback_score:
+			fallback_score = distance
+			fallback = enemy
+	return fallback
+
+
+## Arrow-key selection during the player's turn.
+func _rotate_selection(direction: int) -> void:
+	if _carousel_rotating:
+		return
+	if _living_enemy_count() <= 1:
+		return
+	var enemy := _neighbour_enemy(direction)
+	if enemy == null:
+		return
+	var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+	await _rotate_carousel_to(_carousel_angle - rel)
+
+
+func _rotate_carousel_to(target_angle: float) -> void:
+	if not _multi_enemy:
+		return
+	_carousel_rotating = true
+	if _carousel_tween != null and _carousel_tween.is_valid():
+		_carousel_tween.kill()
+	var tween := create_tween()
+	_carousel_tween = tween
+	tween.tween_method(_set_carousel_angle, _carousel_angle, target_angle,
+		CAROUSEL_ROTATE_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	if not is_inside_tree():
+		return
+	_carousel_rotating = false
+	_carousel_angle = fposmod(_carousel_angle, TAU)
+	_layout_carousel()
+	_sync_stats_from_front()
+	_layout_target_markers()
+	_refresh_intent()
+	_update_hud()
+
+
+func _set_carousel_angle(value: float) -> void:
+	_carousel_angle = value
+	_layout_carousel()
+	_layout_target_markers()
+
+
+# --- Big Boy shadow ------------------------------------------------------------------------
+
+## Adds a soft procedural ellipse behind the Big Boy so he feels planted in the scene.
+func _add_big_boy_shadow(sprite: AnimatedSprite2D) -> void:
+	if sprite == null or sprite.get_node_or_null("Shadow") != null:
+		return
+	var shadow := Sprite2D.new()
+	shadow.name = "Shadow"
+	shadow.texture = _build_shadow_texture()
+	shadow.show_behind_parent = true
+	shadow.position = Vector2(0, BIG_BOY_SHADOW_LOCAL_Y)
+	shadow.scale = BIG_BOY_SHADOW_SCALE
+	shadow.modulate = Color(1, 1, 1, BIG_BOY_SHADOW_ALPHA)
+	sprite.add_child(shadow)
+
+
+func _build_shadow_texture() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0, 0, 0, 1))
+	gradient.set_color(1, Color(0, 0, 0, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 256
+	texture.height = 256
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture
+
+
+# --- enemy health bars ---------------------------------------------------------------------
+
+## Temporary readout: a tiny bar parented to the sprite so it follows every carousel tween.
+func _attach_health_bar(sprite: AnimatedSprite2D) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.custom_minimum_size = Vector2(0, HEALTH_BAR_HEIGHT)
+	bar.size = Vector2(MULTI_HEALTH_BAR_MAX_WIDTH, HEALTH_BAR_HEIGHT)
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color(0.02, 0.02, 0.03, 0.92)
+	background.border_color = Color(0.82, 0.85, 0.94, 0.7)
+	background.set_border_width_all(1)
+	background.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", background)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.44, 0.95, 0.52, 1.0)
+	fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("fill", fill)
+	sprite.add_child(bar)
+	return bar
+
+
+## Counteracts the sprite's scale so the bar stays a constant, readable size under the enemy.
+func _layout_attached_health_bar(bar: ProgressBar, sprite: AnimatedSprite2D,
+		width: float, local_y: float) -> void:
+	if bar == null or sprite == null:
+		return
+	var sprite_scale := maxf(absf(sprite.scale.x), 0.001)
+	bar.size = Vector2(width, HEALTH_BAR_HEIGHT)
+	bar.scale = Vector2.ONE / sprite_scale
+	bar.position = Vector2(-width * 0.5 / sprite_scale, local_y)
+
+
+func _update_enemy_health_bars() -> void:
+	var bars_visible := phase in [Phase.PLAYER, Phase.SLIME]
+	if _multi_enemy:
+		for enemy in _enemies:
+			if enemy.health_bar == null:
+				continue
+			enemy.health_bar.max_value = enemy.max_hp
+			enemy.health_bar.value = enemy.hp
+			enemy.health_bar.visible = bars_visible and enemy.alive
+	elif _big_boy and _big_boy_health_bar != null:
+		_big_boy_health_bar.max_value = slime_max_hp
+		_big_boy_health_bar.value = slime_hp
+		_big_boy_health_bar.visible = bars_visible and slime_hp > 0
+
+
 func _refresh_intent() -> void:
-	slime_intent_damage = SLIME_ATTACK_DRAIN + _progress_damage_bonus + (1 if slime_enraged else 0) + _wrath_enemy_power
+	var base_drain := SLIME_ATTACK_DRAIN
+	if _multi_enemy:
+		var front := _front_enemy()
+		if front != null:
+			base_drain = _enemy_intent_damage(front)
+	elif _big_boy:
+		base_drain = _big_boy_attack_damage()
+	slime_intent_damage = base_drain + _progress_damage_bonus \
+		+ (1 if slime_enraged else 0) + _wrath_enemy_power
 	_intent_number.text = str(slime_intent_damage)
 	_intent_bubble.visible = phase != Phase.DEFEAT and phase != Phase.VICTORY and phase != Phase.REWARD
 	_layout_intent_bubble()
+
+
+## The base claw damage of the enemy currently in front of the player.
+func _enemy_intent_damage(enemy: Enemy) -> int:
+	if enemy.is_big_boy:
+		return BIG_BOY_ATTACK_2_DAMAGE if enemy.attack_variant == 2 \
+			else BIG_BOY_ATTACK_1_DAMAGE
+	return SLIME_ATTACK_DRAIN
 
 
 func _on_sword_mouse_entered() -> void:
@@ -359,6 +846,14 @@ func _update_sword_hover(force_show: bool = false) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		HandCursor.set_grabbing(event.pressed)
+	if _multi_enemy and phase == Phase.PLAYER and not busy and not _carousel_rotating \
+			and not _bag_panel.visible:
+		if event.is_action_pressed("ui_left"):
+			_rotate_selection(-1)
+			return
+		if event.is_action_pressed("ui_right"):
+			_rotate_selection(1)
+			return
 	if _sword_dragging:
 		if event is InputEventMouseMotion:
 			_follow_sword_mouse()
@@ -431,6 +926,8 @@ func _is_left_click(event: InputEvent) -> bool:
 func _try_sword_swing() -> void:
 	if phase != Phase.PLAYER or busy:
 		return
+	if _multi_enemy and _front_enemy() == null:
+		return
 	var attack_cost := _roll_attack_cost()
 	if energy < attack_cost:
 		_phase_label.text = "NOT ENOUGH ENERGY"
@@ -446,16 +943,33 @@ func _try_sword_swing() -> void:
 
 	energy = maxi(energy - attack_cost, 0)
 	var damage := _calculate_attack_damage()
-	slime_hp = maxi(slime_hp - damage, 0)
+	var target := _front_enemy() if _multi_enemy else null
+	var target_sprite: AnimatedSprite2D = _slime
+	if target != null:
+		target.hp = maxi(target.hp - damage, 0)
+		slime_hp = target.hp
+		slime_max_hp = target.max_hp
+		target_sprite = target.sprite
+	else:
+		slime_hp = maxi(slime_hp - damage, 0)
 	attacks_made += 1
 	_consume_attack_buffs()
 	_apply_five_corner_relic()
 	_update_hud()
 
 	await _play_sword_swing()
-	await _play_slime_hurt()
+	await _play_slime_hurt(target_sprite)
 	if slime_hp <= 0:
-		await _play_slime_death()
+		if target != null:
+			target.alive = false
+		await _play_slime_death(target_sprite)
+		if _multi_enemy and _living_enemy_count() > 0:
+			_refresh_target()
+			await _start_slime_turn()
+			if phase == Phase.PLAYER:
+				busy = false
+			action_finished.emit(Action.SWORD)
+			return
 		await _show_reward_phase()
 		action_finished.emit(Action.SWORD)
 		return
@@ -666,16 +1180,32 @@ func _apply_broken_relic_effect() -> void:
 			# Nothing happens.
 			pass
 		5:
-			slime_hp = maxi(slime_hp - 2, 0)
+			var target := _front_enemy() if _multi_enemy else null
+			if target != null:
+				target.hp = maxi(target.hp - 2, 0)
+				slime_hp = target.hp
+			else:
+				slime_hp = maxi(slime_hp - 2, 0)
 			if slime_hp <= 0:
 				# Defer reward display to avoid nested combat-state conflicts.
 				call_deferred("_resolve_broken_relic_kill")
 
 
 func _resolve_broken_relic_kill() -> void:
-	if phase == Phase.PLAYER and slime_hp <= 0:
-		await _play_slime_death()
-		await _show_reward_phase()
+	if phase != Phase.PLAYER or slime_hp > 0:
+		return
+	var target := _front_enemy() if _multi_enemy else null
+	var target_sprite: AnimatedSprite2D = _slime
+	if target != null:
+		target.alive = false
+		target_sprite = target.sprite
+	await _play_slime_death(target_sprite)
+	if not is_inside_tree():
+		return
+	if _multi_enemy and _living_enemy_count() > 0:
+		_refresh_target()
+		return
+	await _show_reward_phase()
 
 
 ## Spends the lantern for the rest of the combat: it greys out and stops taking clicks.
@@ -981,27 +1511,69 @@ func _on_return_to_menu_pressed() -> void:
 	_exit_combat()
 
 
+func _on_quick_exit_pressed() -> void:
+	if embed_handler.is_valid():
+		embed_handler.call("")
+		return
+	_exit_combat()
+
+
 # --- slime turn ----------------------------------------------------------------------------
 
 ## Plays the hurt one-shot, then returns the slime to its idle loop while it is alive.
-func _play_slime_hurt() -> void:
-	_slime.play("hurt")
+func _play_slime_hurt(sprite: AnimatedSprite2D = null) -> void:
+	var target := sprite if sprite != null else _slime
+	target.play("hurt")
 	slime_hurt_started.emit()
-	await _slime.animation_finished
+	await target.animation_finished
 	if slime_hp > 0:
-		_slime.play("idle")
+		target.play("idle")
 
 
 ## Holds the last hurt frame, then fades the slime out. There is no death animation yet.
-func _play_slime_death() -> void:
-	_slime.stop()
+func _play_slime_death(sprite: AnimatedSprite2D = null) -> void:
+	var target := sprite if sprite != null else _slime
+	target.stop()
 	slime_died.emit()
 	await get_tree().create_timer(DEATH_HOLD_SECONDS).timeout
 	var tween := create_tween()
-	tween.tween_property(_slime, "modulate:a", 0.0, DEATH_FADE_SECONDS) \
+	tween.tween_property(target, "modulate:a", 0.0, DEATH_FADE_SECONDS) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tween.finished
-	_slime.hide()
+	target.hide()
+
+
+## Picks the Big Boy's next attack. The first pick is random; later turns alternate so both
+## attacks and their different intent numbers appear during a fight.
+func _roll_big_boy_intent() -> void:
+	if not _big_boy:
+		return
+	_big_boy_attack = randi_range(1, 2) if _big_boy_attack == 0 else 3 - _big_boy_attack
+
+
+func _big_boy_attack_damage() -> int:
+	return BIG_BOY_ATTACK_2_DAMAGE if _big_boy_attack == 2 else BIG_BOY_ATTACK_1_DAMAGE
+
+
+func _attack_animation_name() -> String:
+	if not _big_boy:
+		return "attack"
+	return "attack_2" if _big_boy_attack == 2 else "attack_1"
+
+
+## Frame timing differs for the heavier Big Boy so the claw never waits on a finished animation.
+func _attack_frame_count() -> int:
+	if not _big_boy:
+		return ATTACK_FRAMES
+	return BIG_BOY_ATTACK_2_FRAMES if _big_boy_attack == 2 else BIG_BOY_ATTACK_1_FRAMES
+
+
+func _action_fps_for_enemy() -> float:
+	return BIG_BOY_ACTION_FPS if _big_boy else ACTION_FPS
+
+
+func _claw_start_seconds() -> float:
+	return BIG_BOY_CLAW_START_SECONDS if _big_boy else CLAW_START_SECONDS
 
 
 ## Runs the slime's retaliation: a short beat, its attack, then the claw overlay.
@@ -1012,14 +1584,19 @@ func _start_slime_turn() -> void:
 	_update_hud()
 	phase_changed.emit(phase)
 	await get_tree().create_timer(SLIME_TURN_DELAY).timeout
-	_slime.play("attack")
+	if _multi_enemy:
+		await _run_multi_enemy_turn()
+		return
+	var attack_duration := float(_attack_frame_count()) / _action_fps_for_enemy()
+	var claw_start := _claw_start_seconds()
+	_slime.play(_attack_animation_name())
 	slime_attack_started.emit()
-	await get_tree().create_timer(CLAW_START_SECONDS).timeout
+	await get_tree().create_timer(claw_start).timeout
 	_show_claw_marks()
 	await _slime.animation_finished
 	if slime_hp > 0:
 		_slime.play("idle")
-	var claw_remaining := CLAW_SECONDS - (ATTACK_FRAMES / ACTION_FPS - CLAW_START_SECONDS)
+	var claw_remaining := CLAW_SECONDS - (attack_duration - claw_start)
 	if claw_remaining > 0.0:
 		await get_tree().create_timer(claw_remaining).timeout
 	_hide_claw_marks()
@@ -1031,16 +1608,92 @@ func _start_slime_turn() -> void:
 		_end_combat(Phase.DEFEAT)
 		return
 	phase = Phase.PLAYER
+	_roll_big_boy_intent()
+	_refresh_intent()
+	_update_hud()
+	phase_changed.emit(phase)
+
+
+## Every living enemy rotates to the front, attacks with its own animation and damage,
+## then settles back onto the ring.
+func _run_multi_enemy_turn() -> void:
+	var attackers: Array[Enemy] = []
+	for enemy in _enemies:
+		if enemy.alive:
+			attackers.append(enemy)
+	for enemy in attackers:
+		if not is_inside_tree():
+			return
+		if not enemy.alive:
+			continue
+		var rel := wrapf(enemy.base_angle + _carousel_angle, -PI, PI)
+		await _rotate_carousel_to(_carousel_angle - rel)
+		if not is_inside_tree():
+			return
+		if not enemy.alive:
+			continue
+		var attack_name := "attack"
+		var attack_frames := ATTACK_FRAMES
+		var action_fps := ACTION_FPS
+		var claw_start := CLAW_START_SECONDS
+		if enemy.is_big_boy:
+			var second := enemy.attack_variant == 2
+			attack_name = "attack_2" if second else "attack_1"
+			attack_frames = BIG_BOY_ATTACK_2_FRAMES if second else BIG_BOY_ATTACK_1_FRAMES
+			action_fps = BIG_BOY_ACTION_FPS
+			claw_start = BIG_BOY_CLAW_START_SECONDS
+		var attack_duration := float(attack_frames) / action_fps
+		_sync_stats_from_front()
+		_refresh_intent()
+		enemy.sprite.play(attack_name)
+		slime_attack_started.emit()
+		await get_tree().create_timer(claw_start).timeout
+		if not is_inside_tree():
+			return
+		_show_claw_marks(enemy)
+		await enemy.sprite.animation_finished
+		if not is_inside_tree():
+			return
+		if enemy.is_big_boy:
+			enemy.attack_variant = 3 - enemy.attack_variant
+		var claw_remaining := CLAW_SECONDS - (attack_duration - claw_start)
+		if claw_remaining > 0.0:
+			await get_tree().create_timer(claw_remaining).timeout
+			if not is_inside_tree():
+				return
+		_hide_claw_marks()
+		if enemy.hp <= 0:
+			enemy.alive = false
+			await _play_slime_death(enemy.sprite)
+			if not is_inside_tree():
+				return
+		else:
+			enemy.sprite.play("idle")
+		_update_hud()
+		if energy <= 0:
+			_end_combat(Phase.DEFEAT)
+			return
+	_sync_stats_from_front()
+	if _living_enemy_count() == 0:
+		await _show_reward_phase()
+		return
+	phase = Phase.PLAYER
+	_layout_carousel()
+	_sync_stats_from_front()
+	_layout_target_markers()
 	_refresh_intent()
 	_update_hud()
 	phase_changed.emit(phase)
 
 
 ## The claw landing drains energy; enraged slimes take recoil when they attack.
-func _show_claw_marks() -> void:
+func _show_claw_marks(enemy: Enemy = null) -> void:
 	energy = maxi(energy - slime_intent_damage, 0)
 	if slime_enraged:
-		slime_hp = maxi(slime_hp - 3, 0)
+		if enemy != null:
+			enemy.hp = maxi(enemy.hp - 3, 0)
+		else:
+			slime_hp = maxi(slime_hp - 3, 0)
 	_update_hud()
 	_play_player_hit_impact()
 	_claw.show()
@@ -1084,7 +1737,7 @@ func _show_reward_phase() -> void:
 	await _claim_rewards()
 	_end_title.text = "REWARDS"
 	_end_title.add_theme_color_override("font_color", PLAYER_COLOR)
-	_end_hint.text = "The slime is defeated. Claim your spoils."
+	_end_hint.text = _reward_hint()
 	_end_rewards.show()
 	_end_rewards.text = _reward_text()
 	_return_button.text = "CONTINUE"
@@ -1133,7 +1786,7 @@ func _show_victory_screen() -> void:
 	_refresh_intent()
 	_end_title.text = "VICTORY"
 	_end_title.add_theme_color_override("font_color", PLAYER_COLOR)
-	_end_hint.text = "The slime melts into the dark."
+	_end_hint.text = _victory_hint()
 	_end_rewards.show()
 	_end_rewards.text = _reward_text()
 	_return_button.text = _return_button_text()
@@ -1154,7 +1807,7 @@ func _end_combat(outcome: Phase) -> void:
 	if outcome == Phase.VICTORY:
 		_end_title.text = "VICTORY"
 		_end_title.add_theme_color_override("font_color", PLAYER_COLOR)
-		_end_hint.text = "The slime melts into the dark."
+		_end_hint.text = _victory_hint()
 	else:
 		_end_title.text = "DEFEAT"
 		_end_title.add_theme_color_override("font_color", SLIME_COLOR)
@@ -1163,12 +1816,33 @@ func _end_combat(outcome: Phase) -> void:
 	phase_changed.emit(phase)
 
 
+func _reward_hint() -> String:
+	if _multi_enemy:
+		return "The enemies are defeated. Claim your spoils."
+	if _big_boy:
+		return "The Big Boy is defeated. Claim your spoils."
+	return "The slime is defeated. Claim your spoils."
+
+
+func _victory_hint() -> String:
+	if _multi_enemy:
+		return "The last enemy melts into the dark."
+	if _big_boy:
+		return "The Big Boy crumbles into the dark."
+	return "The slime melts into the dark."
+
+
 func _update_hud() -> void:
 	_energy_count.text = str(energy)
 	var text := "YOUR TURN"
 	var color := PLAYER_COLOR
 	if phase == Phase.SLIME:
-		text = "SLIME TURN"
+		if _multi_enemy:
+			text = "ENEMY TURN"
+		elif _big_boy:
+			text = "BIG BOY TURN"
+		else:
+			text = "SLIME TURN"
 		color = SLIME_COLOR
 	elif phase == Phase.REWARD:
 		text = "REWARDS"
@@ -1181,22 +1855,25 @@ func _update_hud() -> void:
 		color = PLAYER_COLOR
 	_phase_label.text = text
 	_phase_label.add_theme_color_override("font_color", color)
+	_update_enemy_health_bars()
 	_refresh_sword_status()
 	_update_sword_hover()
 
 
 # --- animations ----------------------------------------------------------------------------
 
-## Where the whole sword winds up: above the slime, ready to chop down.
+## Where the whole sword winds up: above the target, ready to chop down.
 func _sword_raise_position() -> Vector2:
-	return Vector2(_slime.position.x - _sword.size.x * 0.9,
-		_slime.position.y - _sword.size.y)
+	var target_pos := _active_position()
+	return Vector2(target_pos.x - _sword.size.x * 0.9,
+		target_pos.y - _sword.size.y)
 
 
-## Where the whole sword ends its chop: below and right of the slime's centre.
+## Where the whole sword ends its chop: below and right of the target's centre.
 func _sword_slash_position() -> Vector2:
-	return Vector2(_slime.position.x - _sword.size.x * 0.1,
-		_slime.position.y + _sword.size.y * 0.45)
+	var target_pos := _active_position()
+	return Vector2(target_pos.x - _sword.size.x * 0.1,
+		target_pos.y + _sword.size.y * 0.45)
 
 
 func _play_sword_swing() -> void:
@@ -1236,6 +1913,20 @@ func _build_slime_frames() -> SpriteFrames:
 	_add_animation(frames, "idle", IDLE_DIR, IDLE_FRAMES, IDLE_FPS, true)
 	_add_animation(frames, "hurt", HURT_DIR, HURT_FRAMES, ACTION_FPS, false)
 	_add_animation(frames, "attack", ATTACK_DIR, ATTACK_FRAMES, ACTION_FPS, false)
+	return frames
+
+
+## Builds the single-enemy Big Boy test: a slow idle, hurt reaction, and first attack.
+func _build_big_boy_frames() -> SpriteFrames:
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	_add_animation(frames, "idle", BIG_BOY_IDLE_DIR, BIG_BOY_IDLE_FRAMES, BIG_BOY_IDLE_FPS, true)
+	_add_animation(frames, "hurt", BIG_BOY_HURT_DIR, BIG_BOY_HURT_FRAMES,
+		BIG_BOY_ACTION_FPS, false)
+	_add_animation(frames, "attack_1", BIG_BOY_ATTACK_1_DIR, BIG_BOY_ATTACK_1_FRAMES,
+		BIG_BOY_ACTION_FPS, false)
+	_add_animation(frames, "attack_2", BIG_BOY_ATTACK_2_DIR, BIG_BOY_ATTACK_2_FRAMES,
+		BIG_BOY_ACTION_FPS, false)
 	return frames
 
 

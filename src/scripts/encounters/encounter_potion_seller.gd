@@ -37,6 +37,7 @@ const DIALOG_DELAY := 0.15
 @onready var _summary_overlay: Control = %SummaryOverlay
 @onready var _summary_text: RichTextLabel = %SummaryText
 @onready var _return_button: Button = %ReturnButton
+@onready var _menu_button: Button = %MenuButton
 
 var _typing := false
 var _finished := false
@@ -67,6 +68,12 @@ func _ready() -> void:
 
 	_seller_stage.resized.connect(_layout_seller)
 	_return_button.pressed.connect(_on_return_pressed)
+	# Isolated NPC test returns to menu; a full-run encounter skips back to the map.
+	var embedded := EncounterFlow.embed_handler.is_valid()
+	_menu_button.visible = EncounterFlow.test_mode or embedded
+	_menu_button.text = "Skip" if embedded else "Return to Menu"
+	_menu_button.pressed.connect(_on_return_pressed)
+	_return_button.text = "RETURN TO MAP" if embedded else "RETURN TO MENU"
 	_summary_overlay.hide()
 	_layout_seller()
 	_refresh_gold()

@@ -246,6 +246,19 @@ theme_override_constants/line_separation = 2
 theme_override_font_sizes/normal_font_size = 18
 scroll_following = true
 
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -56.0
+offset_right = 176.0
+offset_bottom = -16.0
+grow_vertical = 0
+text = "Return to Menu"
+
 [node name="SummaryOverlay" type="Control" parent="." unique_id=232572564]
 unique_name_in_owner = true
 visible = false

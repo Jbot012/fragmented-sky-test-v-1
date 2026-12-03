@@ -75,6 +75,8 @@ func run(t) -> void:
 	await t.frames(3)
 
 	t.falsy("map test hides the sky HUD", (map_plain.get_node("SkyHUD") as Control).visible)
+	t.check("map test offers a return to menu",
+		(map_plain.get_node("%ReturnButton") as Button).visible)
 	var plain_run := MapSession.get_run()
 	var plain_random := _first_of_type(MapSession.data, MapNodeData.Type.RANDOM)
 	var plain_trail := _path_to(MapSession.data, plain_random)
@@ -100,6 +102,8 @@ func run(t) -> void:
 	await t.frames(3)
 
 	t.check("full run shows the sky HUD", (map.get_node("SkyHUD") as Control).visible)
+	t.check("full run offers a return to menu",
+		(map.get_node("%ReturnButton") as Button).visible)
 	var run := MapSession.get_run()
 	var combat_node := _first_selectable(run, MapNodeData.Type.COMBAT)
 	t.truthy("the start has a selectable combat node", combat_node)
@@ -115,6 +119,8 @@ func run(t) -> void:
 		if combat != null:
 			t.equal("embedded combat offers a return to the map",
 				(combat.get_node("%ReturnButton") as Button).text, "RETURN TO MAP")
+			t.equal("embedded combat offers Skip",
+				(combat.get_node("%MenuButton") as Button).text, "Skip")
 
 			# Esc closes the embedded fight and restores the map, not the menu.
 			var esc := InputEventKey.new()
@@ -151,9 +157,13 @@ func run(t) -> void:
 		t.equal("a random node embeds the potion seller", _embedded_path(map_random),
 			ENCOUNTER_SCENE)
 		t.check("the encounter stays in the map scene", t.tree.current_scene == null)
-		map_random.call("_close_embedded")
-		await t.frames(2)
-		t.falsy("closing the encounter restores the map", layer.visible)
+		var encounter := layer.get_child(0)
+		if encounter != null:
+			var skip := encounter.get_node("%MenuButton") as Button
+			t.equal("embedded encounter offers Skip", skip.text, "Skip")
+			skip.pressed.emit()
+			await t.frames(2)
+			t.falsy("Skip closes the embedded encounter", layer.visible)
 	t.discard(map_random)
 	MapSession.reset()
 
@@ -183,6 +193,8 @@ func run(t) -> void:
 		if rest != null:
 			t.truthy("the embedded rest scene offers choices",
 				rest.get_node_or_null("%PrayButton") is Button)
+			t.falsy("the embedded rest hides the test return button",
+				(rest.get_node("%ReturnButton") as Button).visible)
 		map_rest.call("_close_embedded")
 		await t.frames(2)
 		t.falsy("closing the rest encounter restores the map", layer.visible)

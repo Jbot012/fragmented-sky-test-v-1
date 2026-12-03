@@ -35,6 +35,9 @@ func _on_map_pressed() -> void:
 func _on_combat_pressed() -> void:
 	TestMode.set_mode(TestMode.Mode.COMBAT)
 	CombatScreen.return_scene_override = ""
+	CombatScreen.embed_handler = Callable()
+	CombatScreen.force_multi_enemy_test = false
+	CombatScreen.force_big_boy_test = false
 	get_tree().change_scene_to_file(TestMode.COMBAT_SCENE)
 
 
@@ -53,6 +56,24 @@ func _on_full_run_pressed() -> void:
 func _on_combat_item_test_pressed() -> void:
 	TestMode.set_mode(TestMode.Mode.COMBAT)
 	get_tree().change_scene_to_file(COMBAT_ITEM_TEST_SCENE)
+
+
+func _on_multi_enemy_combat_test_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.COMBAT)
+	CombatScreen.return_scene_override = ""
+	CombatScreen.embed_handler = Callable()
+	CombatScreen.force_multi_enemy_test = true
+	CombatScreen.force_big_boy_test = false
+	get_tree().change_scene_to_file(TestMode.COMBAT_SCENE)
+
+
+func _on_big_boy_combat_test_pressed() -> void:
+	TestMode.set_mode(TestMode.Mode.COMBAT)
+	CombatScreen.return_scene_override = ""
+	CombatScreen.embed_handler = Callable()
+	CombatScreen.force_multi_enemy_test = false
+	CombatScreen.force_big_boy_test = true
+	get_tree().change_scene_to_file(TestMode.COMBAT_SCENE)
 
 
 func _on_rest_test_pressed() -> void:

@@ -5,8 +5,8 @@
 [ext_resource type="Texture2D" uid="uid://dkonmc5lph0u8" path="res://assets/Energy_icon.png" id="3_energy"]
 [ext_resource type="PackedScene" uid="uid://0p1ykphc5dka" path="res://assets/blender/sword_test_uv_uwrap.glb" id="4_sword_model"]
 [ext_resource type="PackedScene" uid="uid://dubdoyldsbr0q" path="res://assets/blender/lantern_final.glb" id="5_lantern_model"]
-[ext_resource type="Shader" path="res://src/shaders/weapon_pixelate.gdshader" id="6_weapon_pixelate"]
-[ext_resource type="Script" path="res://src/scripts/shadow_motes.gd" id="7_shadow_motes"]
+[ext_resource type="Shader" uid="uid://ifnh36a8oiyb" path="res://src/shaders/weapon_pixelate.gdshader" id="6_weapon_pixelate"]
+[ext_resource type="Texture2D" uid="uid://donnud3hxffj1" path="res://assets/Enemies/Icons/Enemy_Bubble_Filled.png" id="7_bubble"]
 
 [sub_resource type="Gradient" id="Gradient_dark"]
 offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
@@ -20,29 +20,30 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1.1, 0.5)
 
-[sub_resource type="Gradient" id="Gradient_glow"]
-offsets = PackedFloat32Array(0, 0.35, 1)
-colors = PackedColorArray(0.133, 0.773, 0.369, 0.16, 0.133, 0.773, 0.369, 0.07, 0.133, 0.773, 0.369, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_weapon_pixelate"]
+shader = ExtResource("6_weapon_pixelate")
+shader_parameter/block_size = 3.0
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
-gradient = SubResource("Gradient_glow")
-width = 512
-height = 512
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+[sub_resource type="Environment" id="Environment_stage"]
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.55, 0.65, 1)
+ambient_light_energy = 0.6
 
-[sub_resource type="Gradient" id="Gradient_highlight"]
-offsets = PackedFloat32Array(0, 0.4, 1)
-colors = PackedColorArray(0.2, 1, 0.5, 0.45, 0.133, 0.773, 0.369, 0.2, 0.133, 0.773, 0.369, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_highlight"]
-gradient = SubResource("Gradient_highlight")
-width = 512
-height = 512
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+[sub_resource type="StyleBoxFlat" id="StyleBox_bag_panel"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.0745098, 0.0745098, 0.0862745, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.14902, 0.14902, 0.168627, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_drop_fill"]
 bg_color = Color(0.133333, 0.772549, 0.368627, 0.08)
@@ -82,57 +83,31 @@ corner_radius_top_right = 180
 corner_radius_bottom_right = 180
 corner_radius_bottom_left = 180
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_intent_bubble"]
-bg_color = Color(0.94, 0.94, 0.96, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.55, 0.55, 0.62, 1)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_right = 24
-corner_radius_bottom_left = 24
+[sub_resource type="Gradient" id="Gradient_glow"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.133, 0.773, 0.369, 0.16, 0.133, 0.773, 0.369, 0.07, 0.133, 0.773, 0.369, 0)
 
-[sub_resource type="Environment" id="Environment_stage"]
-background_mode = 0
-ambient_light_source = 2
-ambient_light_color = Color(0.5, 0.55, 0.65, 1)
-ambient_light_energy = 0.6
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_bag_panel"]
-content_margin_left = 12.0
-content_margin_top = 12.0
-content_margin_right = 12.0
-content_margin_bottom = 12.0
-bg_color = Color(0.0745098, 0.0745098, 0.0862745, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.14902, 0.14902, 0.168627, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="Gradient" id="Gradient_highlight"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(0.2, 1, 0.5, 0.45, 0.133, 0.773, 0.369, 0.2, 0.133, 0.773, 0.369, 0)
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_bag_slot"]
-bg_color = Color(0.0862745, 0.0862745, 0.101961, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.14902, 0.14902, 0.168627, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_highlight"]
+gradient = SubResource("Gradient_highlight")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_weapon_pixelate"]
-shader = ExtResource("6_weapon_pixelate")
-shader_parameter/block_size = 3.0
-
-[node name="Combat" type="Control"]
+[node name="Combat" type="Control" unique_id=1034505532]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -141,7 +116,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=944624742]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -151,13 +126,13 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.043137, 0.043137, 0.05098, 1)
 
-[node name="Slime" type="AnimatedSprite2D" parent="."]
+[node name="Slime" type="AnimatedSprite2D" parent="." unique_id=1559155389]
 unique_name_in_owner = true
+modulate = Color(0.55, 0.6, 0.68, 1)
 position = Vector2(576, 330)
 scale = Vector2(0.54, 0.54)
-modulate = Color(0.55, 0.6, 0.68, 1)
 
-[node name="Vignette" type="TextureRect" parent="."]
+[node name="Vignette" type="TextureRect" parent="." unique_id=58774531]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -167,22 +142,14 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_dark")
 
-[node name="ShadowMotes" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("7_shadow_motes")
-
-[node name="ClawMarks" type="AnimatedSprite2D" parent="."]
+[node name="ClawMarks" type="AnimatedSprite2D" parent="." unique_id=1852218721]
 unique_name_in_owner = true
 visible = false
 position = Vector2(576, 576)
 
-[node name="Sword" type="SubViewportContainer" parent="."]
+[node name="Sword" type="SubViewportContainer" parent="." unique_id=1443395732]
+texture_filter = 1
+material = SubResource("ShaderMaterial_weapon_pixelate")
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -193,46 +160,41 @@ offset_right = 436.0
 offset_bottom = 115.0
 grow_vertical = 0
 mouse_filter = 0
-texture_filter = 1
-material = SubResource("ShaderMaterial_weapon_pixelate")
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="Sword"]
-transparent_bg = true
+[node name="SubViewport" type="SubViewport" parent="Sword" unique_id=1105909880]
 own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
 size = Vector2i(400, 400)
 render_target_update_mode = 4
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="Sword/SubViewport"]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Sword/SubViewport" unique_id=1167102780]
 environment = SubResource("Environment_stage")
 
-[node name="Camera3D" type="Camera3D" parent="Sword/SubViewport"]
-position = Vector3(0, 0, 4)
-current = true
+[node name="Camera3D" type="Camera3D" parent="Sword/SubViewport" unique_id=739090282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
 projection = 1
+current = true
 size = 2.57
-near = 0.05
 far = 20.0
 
-[node name="KeyLight" type="DirectionalLight3D" parent="Sword/SubViewport"]
-rotation = Vector3(-0.610865, -0.523599, 0)
+[node name="KeyLight" type="DirectionalLight3D" parent="Sword/SubViewport" unique_id=1067806568]
+transform = Transform3D(0.86602527, 0.28678825, -0.4095763, 0, 0.8191522, 0.5735762, 0.50000024, -0.4967315, 0.7094065, 0, 0, 0)
 light_energy = 1.1
-shadow_enabled = false
 
-[node name="SwordPivot" type="Node3D" parent="Sword/SubViewport"]
-position = Vector3(-0.505, -0.976, 0)
-rotation = Vector3(0, 0.069813, 0)
+[node name="SwordPivot" type="Node3D" parent="Sword/SubViewport" unique_id=878578163]
+transform = Transform3D(0.9975641, 0, 0.0697563, 0, 1, 0, -0.0697563, 0, 0.9975641, -0.505, -0.976, 0)
 
-[node name="SwordFlip" type="Node3D" parent="Sword/SubViewport/SwordPivot"]
-position = Vector3(0.831, 2.283, 0)
-rotation = Vector3(0, 0, 2.792527)
+[node name="SwordFlip" type="Node3D" parent="Sword/SubViewport/SwordPivot" unique_id=722763675]
+transform = Transform3D(-0.9396927, -0.34202, 0, 0.34202, -0.9396927, 0, 0, 0, 1, 0.831, 2.283, 0)
 
-[node name="SwordRoll" type="Node3D" parent="Sword/SubViewport/SwordPivot/SwordFlip"]
-rotation = Vector3(0, -0.872665, 0)
+[node name="SwordRoll" type="Node3D" parent="Sword/SubViewport/SwordPivot/SwordFlip" unique_id=1094469590]
+transform = Transform3D(0.64278734, 0, -0.7660447, 0, 1, 0, 0.7660447, 0, 0.64278734, 0, 0, 0)
 
-[node name="SwordModel" parent="Sword/SubViewport/SwordPivot/SwordFlip/SwordRoll" instance=ExtResource("4_sword_model")]
+[node name="SwordModel" parent="Sword/SubViewport/SwordPivot/SwordFlip/SwordRoll" unique_id=418809211 instance=ExtResource("4_sword_model")]
 
-[node name="SwordStatusPanel" type="PanelContainer" parent="."]
+[node name="SwordStatusPanel" type="PanelContainer" parent="." unique_id=1504812930]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -247,16 +209,15 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_bag_panel")
 
-[node name="SwordStatusLabel" type="Label" parent="SwordStatusPanel"]
+[node name="SwordStatusLabel" type="Label" parent="SwordStatusPanel" unique_id=1508648706]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.88, 0.86, 0.72, 1)
 theme_override_font_sizes/font_size = 13
 text = "Active: -"
 autowrap_mode = 3
 
-[node name="SwordHoverPanel" type="PanelContainer" parent="."]
+[node name="SwordHoverPanel" type="PanelContainer" parent="." unique_id=503826976]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -271,7 +232,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_bag_panel")
 
-[node name="SwordHoverLabel" type="RichTextLabel" parent="SwordHoverPanel"]
+[node name="SwordHoverLabel" type="RichTextLabel" parent="SwordHoverPanel" unique_id=1035203052]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
@@ -279,9 +240,8 @@ mouse_filter = 2
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-text = ""
 
-[node name="Bag" type="TextureRect" parent="."]
+[node name="Bag" type="TextureRect" parent="." unique_id=756189207]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -299,7 +259,7 @@ texture = ExtResource("2_bag")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DropZone" type="Control" parent="."]
+[node name="DropZone" type="Control" parent="." unique_id=1804633136]
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0)
@@ -317,7 +277,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DropFill" type="Panel" parent="DropZone"]
+[node name="DropFill" type="Panel" parent="DropZone" unique_id=1245603851]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -328,7 +288,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_drop_fill")
 
-[node name="DropRing" type="Panel" parent="DropZone"]
+[node name="DropRing" type="Panel" parent="DropZone" unique_id=331846396]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -339,82 +299,71 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_drop_ring")
 
-[node name="IntentBubble" type="Control" parent="."]
+[node name="IntentBubble" type="Control" parent="." unique_id=1349311629]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 516.0
-offset_top = 70.0
+anchors_preset = 0
+offset_left = 486.0
+offset_top = 40.0
 offset_right = 636.0
-offset_bottom = 154.0
+offset_bottom = 190.0
 mouse_filter = 2
 
-[node name="BubblePanel" type="PanelContainer" parent="IntentBubble"]
-layout_mode = 0
-offset_right = 120.0
-offset_bottom = 56.0
+[node name="BubbleArt" type="TextureRect" parent="IntentBubble" unique_id=1942211463]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
+texture = ExtResource("7_bubble")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="HBox" type="HBoxContainer" parent="IntentBubble/BubblePanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
+[node name="Content" type="HBoxContainer" parent="IntentBubble" unique_id=189076649]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.13
+anchor_top = 0.16
+anchor_right = 0.89
+anchor_bottom = 0.72
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
 alignment = 1
 
-[node name="IntentIcon" type="TextureRect" parent="IntentBubble/BubblePanel/HBox"]
+[node name="IntentIcon" type="TextureRect" parent="IntentBubble/Content" unique_id=1623237901]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 28)
+texture_filter = 2
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="IntentNumber" type="Label" parent="IntentBubble/BubblePanel/HBox"]
+[node name="IntentNumber" type="Label" parent="IntentBubble/Content" unique_id=1194918431]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.15, 0.15, 0.18, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.13, 0.13, 0.16, 1)
+theme_override_font_sizes/font_size = 32
 text = "1"
 vertical_alignment = 1
 
-[node name="TailDot1" type="Panel" parent="IntentBubble"]
-layout_mode = 0
-offset_left = 52.0
-offset_top = 56.0
-offset_right = 70.0
-offset_bottom = 74.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
-
-[node name="TailDot2" type="Panel" parent="IntentBubble"]
-layout_mode = 0
-offset_left = 58.0
-offset_top = 76.0
-offset_right = 70.0
-offset_bottom = 88.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
-
-[node name="TailDot3" type="Panel" parent="IntentBubble"]
-layout_mode = 0
-offset_left = 62.0
-offset_top = 90.0
-offset_right = 70.0
-offset_bottom = 98.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_intent_bubble")
-
-[node name="SwordDropZone" type="Control" parent="."]
+[node name="SwordDropZone" type="Control" parent="." unique_id=1928977653]
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0)
-layout_mode = 0
+anchors_preset = 0
 offset_left = 396.0
 offset_top = 176.0
 offset_right = 756.0
 offset_bottom = 536.0
 mouse_filter = 2
 
-[node name="SwordDropFill" type="Panel" parent="SwordDropZone"]
+[node name="SwordDropFill" type="Panel" parent="SwordDropZone" unique_id=594869485]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -425,7 +374,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_sword_drop_fill")
 
-[node name="SwordDropRing" type="Panel" parent="SwordDropZone"]
+[node name="SwordDropRing" type="Panel" parent="SwordDropZone" unique_id=1867090496]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -436,7 +385,9 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_sword_drop_ring")
 
-[node name="Lantern" type="SubViewportContainer" parent="."]
+[node name="Lantern" type="SubViewportContainer" parent="." unique_id=1479364403]
+texture_filter = 1
+material = SubResource("ShaderMaterial_weapon_pixelate")
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -450,79 +401,53 @@ offset_bottom = 180.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 0
-texture_filter = 1
-material = SubResource("ShaderMaterial_weapon_pixelate")
 stretch = true
 
-[node name="Glow" type="TextureRect" parent="Lantern"]
+[node name="Glow" type="TextureRect" parent="Lantern" unique_id=405301962]
 show_behind_parent = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -280.0
-offset_right = 280.0
-offset_bottom = 280.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_glow")
 
-[node name="LanternHighlight" type="TextureRect" parent="Lantern"]
+[node name="LanternHighlight" type="TextureRect" parent="Lantern" unique_id=2082116832]
 unique_name_in_owner = true
-show_behind_parent = true
 modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -340.0
-offset_top = -340.0
-offset_right = 340.0
-offset_bottom = 340.0
-grow_horizontal = 2
-grow_vertical = 2
+show_behind_parent = true
+layout_mode = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_highlight")
 
-[node name="SubViewport" type="SubViewport" parent="Lantern"]
-transparent_bg = true
+[node name="SubViewport" type="SubViewport" parent="Lantern" unique_id=1063721351]
 own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
 size = Vector2i(360, 360)
 render_target_update_mode = 4
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="Lantern/SubViewport"]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Lantern/SubViewport" unique_id=985972113]
 environment = SubResource("Environment_stage")
 
-[node name="Camera3D" type="Camera3D" parent="Lantern/SubViewport"]
-position = Vector3(0, 1.135, 4)
-current = true
+[node name="Camera3D" type="Camera3D" parent="Lantern/SubViewport" unique_id=965011205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.135, 4)
 projection = 1
+current = true
 size = 2.8
-near = 0.05
 far = 20.0
 
-[node name="KeyLight" type="DirectionalLight3D" parent="Lantern/SubViewport"]
-rotation = Vector3(-0.610865, -0.523599, 0)
+[node name="KeyLight" type="DirectionalLight3D" parent="Lantern/SubViewport" unique_id=371483022]
+transform = Transform3D(0.86602527, 0.28678825, -0.4095763, 0, 0.8191522, 0.5735762, 0.50000024, -0.4967315, 0.7094065, 0, 0, 0)
 light_energy = 0.9
-shadow_enabled = false
 
-[node name="GlowLight" type="OmniLight3D" parent="Lantern/SubViewport"]
-position = Vector3(0, 1.1, 0.55)
+[node name="GlowLight" type="OmniLight3D" parent="Lantern/SubViewport" unique_id=855365322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.55)
 light_color = Color(0.133, 0.773, 0.369, 1)
 light_energy = 2.0
-shadow_enabled = false
 omni_range = 3.0
 
-[node name="LanternModel" parent="Lantern/SubViewport" instance=ExtResource("5_lantern_model")]
-rotation = Vector3(0, -0.872665, 0)
+[node name="LanternModel" parent="Lantern/SubViewport" unique_id=567673348 instance=ExtResource("5_lantern_model")]
+transform = Transform3D(0.64278734, 0, -0.7660447, 0, 1, 0, 0.7660447, 0, 0.64278734, 0, 0, 0)
 
-[node name="Energy" type="HBoxContainer" parent="."]
+[node name="Energy" type="HBoxContainer" parent="." unique_id=1603020264]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -536,7 +461,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 
-[node name="Flame" type="TextureRect" parent="Energy"]
+[node name="Flame" type="TextureRect" parent="Energy" unique_id=588321543]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 mouse_filter = 2
@@ -544,17 +469,15 @@ texture = ExtResource("3_energy")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EnergyCount" type="Label" parent="Energy"]
+[node name="EnergyCount" type="Label" parent="Energy" unique_id=1484696058]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.957, 0.957, 0.961, 1)
 theme_override_font_sizes/font_size = 40
 text = "20"
 vertical_alignment = 1
 
-[node name="PhaseLabel" type="Label" parent="."]
+[node name="PhaseLabel" type="Label" parent="." unique_id=2096693283]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -565,13 +488,12 @@ offset_top = 92.0
 offset_right = -24.0
 offset_bottom = 116.0
 grow_horizontal = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.133333, 0.772549, 0.368627, 1)
 theme_override_font_sizes/font_size = 16
 text = "YOUR TURN"
 horizontal_alignment = 2
 
-[node name="BagPanel" type="PanelContainer" parent="."]
+[node name="BagPanel" type="PanelContainer" parent="." unique_id=1902096275]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -588,25 +510,34 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBox_bag_panel")
 
-[node name="VBox" type="VBoxContainer" parent="BagPanel"]
+[node name="VBox" type="VBoxContainer" parent="BagPanel" unique_id=295415686]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="BagPanel/VBox"]
+[node name="Title" type="Label" parent="BagPanel/VBox" unique_id=516352529]
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.957, 0.957, 0.961, 1)
 theme_override_font_sizes/font_size = 16
 text = "BAG"
 
-[node name="BagGrid" type="GridContainer" parent="BagPanel/VBox"]
+[node name="BagGrid" type="GridContainer" parent="BagPanel/VBox" unique_id=1320768354]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="EndOverlay" type="Control" parent="."]
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 176.0
+offset_bottom = 56.0
+text = "Return to Menu"
+
+[node name="EndOverlay" type="Control" parent="." unique_id=1685952544]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -615,9 +546,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 
-[node name="Dimmer" type="ColorRect" parent="EndOverlay"]
+[node name="Dimmer" type="ColorRect" parent="EndOverlay" unique_id=480471168]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -627,7 +557,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.65)
 
-[node name="EndPanel" type="PanelContainer" parent="EndOverlay"]
+[node name="EndPanel" type="PanelContainer" parent="EndOverlay" unique_id=33553109]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -640,15 +570,14 @@ offset_right = 180.0
 offset_bottom = 110.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 theme_override_styles/panel = SubResource("StyleBox_bag_panel")
 
-[node name="VBox" type="VBoxContainer" parent="EndOverlay/EndPanel"]
+[node name="VBox" type="VBoxContainer" parent="EndOverlay/EndPanel" unique_id=947913280]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="EndTitle" type="Label" parent="EndOverlay/EndPanel/VBox"]
+[node name="EndTitle" type="Label" parent="EndOverlay/EndPanel/VBox" unique_id=292154878]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.937, 0.267, 0.267, 1)
@@ -656,7 +585,7 @@ theme_override_font_sizes/font_size = 48
 text = "DEFEAT"
 horizontal_alignment = 1
 
-[node name="EndHint" type="Label" parent="EndOverlay/EndPanel/VBox"]
+[node name="EndHint" type="Label" parent="EndOverlay/EndPanel/VBox" unique_id=1148501921]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.631373, 0.631373, 0.690196, 1)
@@ -665,7 +594,7 @@ text = "Your energy ran out."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="EndRewards" type="RichTextLabel" parent="EndOverlay/EndPanel/VBox"]
+[node name="EndRewards" type="RichTextLabel" parent="EndOverlay/EndPanel/VBox" unique_id=1296780063]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 120)
@@ -673,9 +602,8 @@ layout_mode = 2
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-text = ""
 
-[node name="ReturnButton" type="Button" parent="EndOverlay/EndPanel/VBox"]
+[node name="ReturnButton" type="Button" parent="EndOverlay/EndPanel/VBox" unique_id=1163517738]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
