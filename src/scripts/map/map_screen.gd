@@ -237,6 +237,7 @@ func _on_regenerate_pressed() -> void:
 	if TestMode.is_full():
 		PlayerInventory.start_sky_run()
 		PlayerInventory.lantern_used = false
+		CombatScreen.reset_run_energy()
 		_game_over_shown = false
 	_update_sky_hud()
 	_build(MapSession.get_run())

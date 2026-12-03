@@ -52,6 +52,8 @@ const LANTERN_SPENT_TINT := Color(0.55, 0.55, 0.55, 0.45)
 const SWORD_DROP_RADIUS := 180.0
 const SWORD_RETURN_SECONDS := 0.18
 const SWORD_HIGHLIGHT_TINT := Color(1.15, 1.15, 1.15, 1.0)
+## How far down the blade the swing trail reaches, as a fraction of tip-to-pivot.
+const SWORD_TRAIL_SPAN := 0.42
 const IDLE_BOB_SECONDS := 2.4
 const IDLE_BOB_FADE_SECONDS := 0.25
 const SWORD_IDLE_BOB := 0.08
@@ -101,11 +103,20 @@ static var force_multi_enemy_test := false
 static var force_big_boy_test := false
 ## Test-only override for the multi ring composition. Empty means roll randomly.
 static var force_multi_kinds: Array[bool] = []
+## Energy carried between fights in the same full run. Isolated fights always start full.
+static var carried_energy := START_ENERGY
 ## When set, scene returns are routed through the host instead of changing scenes.
 static var embed_handler: Callable = Callable()
 ## When true, combat actions tick the shared sky health bar.
 static var track_sky := false
 static var sky_tick_callback: Callable = Callable()
+
+
+## Starts a fresh run's energy budget. Isolated fights never touch the carried value.
+static func reset_run_energy() -> void:
+	carried_energy = START_ENERGY
+
+
 const PLAYER_COLOR := Color(0.133, 0.773, 0.369)
 const SLIME_COLOR := Color(0.937, 0.267, 0.267)
 const CLAW_TINT := Color(0.95, 0.72, 0.72, 1.0)
@@ -220,6 +231,12 @@ var _big_boy_health_bar: ProgressBar
 var _sword_base_position := Vector3.ZERO
 var _sword_base_rotation := Vector3.ZERO
 var _sword_model_base := Vector3.ZERO
+var _sword_view: SubViewport
+var _sword_mesh: MeshInstance3D
+var _sword_trail: SwordTrail
+var _blade_tip := Vector3.ZERO
+var _blade_root := Vector3.ZERO
+var _trail_active := false
 var _lantern_model_base := Vector3.ZERO
 var _glow_base_energy := 2.0
 var _idle_time := 0.0
@@ -262,9 +279,12 @@ func _ready() -> void:
 	elif not _multi_enemy:
 		slime_max_hp = randi_range(SLIME_MIN_HP, SLIME_MAX_HP)
 		slime_hp = slime_max_hp
+	# A full run shares one energy budget; an isolated fight always starts full.
+	energy = carried_energy if TestMode.is_full() else START_ENERGY
 	_sword_base_position = _sword_pivot.position
 	_sword_base_rotation = _sword_pivot.rotation
 	_sword_model_base = _sword_model.position
+	_setup_sword_trail()
 	_lantern_model_base = _lantern_model.position
 	_glow_base_energy = _glow_light.light_energy
 	lantern_used = PlayerInventory.lantern_used or PlayerInventory.vow_lantern_locked_until_rest
@@ -322,6 +342,38 @@ func _process(delta: float) -> void:
 	var sword_up := sword_parent.global_transform.basis.inverse() * Vector3.UP
 	_sword_model.position = _sword_model_base + sword_up * (wave * SWORD_IDLE_BOB * _sword_idle_blend)
 	_lantern_model.position = _lantern_model_base + Vector3.UP * (wave * LANTERN_IDLE_BOB * _lantern_idle_blend)
+	if _trail_active and _sword_trail != null:
+		var blade := _sword_mesh.global_transform
+		_sword_trail.sample(blade * _blade_tip, blade * _blade_root)
+
+
+## Adds the swing trail to the sword's own viewport and finds the blade it should follow.
+func _setup_sword_trail() -> void:
+	_sword_view = $Sword/SubViewport
+	var meshes := _sword_model.find_children("*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		return
+	_sword_mesh = meshes[0] as MeshInstance3D
+	var pivot := _sword_mesh.global_transform.affine_inverse() * _sword_pivot.global_position
+	_blade_tip = _find_blade_tip(pivot)
+	_blade_root = _blade_tip.lerp(pivot, SWORD_TRAIL_SPAN)
+	_sword_trail = SwordTrail.new()
+	_sword_trail.name = "SwordTrail"
+	_sword_view.add_child(_sword_trail)
+
+
+## The vertex farthest from the swing pivot, which is the point of the blade.
+func _find_blade_tip(pivot: Vector3) -> Vector3:
+	var arrays := _sword_mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tip := Vector3.ZERO
+	var farthest := -1.0
+	for point in points:
+		var distance := point.distance_squared_to(pivot)
+		if distance > farthest:
+			farthest = distance
+			tip = point
+	return tip
 
 
 ## Keeps the target enemy, claw overlay, intent bubble, and sword target laid out on screen.
@@ -1491,6 +1543,8 @@ func _return_button_text() -> String:
 
 
 func _exit_combat() -> void:
+	if TestMode.is_full():
+		carried_energy = energy
 	var target := return_scene_override if return_scene_override != "" else MENU_SCENE
 	return_scene_override = ""
 	if target == COMBAT_ITEM_TEST_SCENE:
@@ -1885,18 +1939,34 @@ func _play_sword_swing() -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(_sword_pivot, "position",
 		_sword_base_position + Vector3(-0.04, 0.03, 0.0), 0.16)
+	tween.tween_callback(_begin_sword_trail)
 	tween.tween_property(_sword, "position", _sword_slash_position(), 0.18) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(_sword_pivot, "rotation:z", _sword_base_rotation.z - 0.85, 0.18) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(_sword_pivot, "position",
 		_sword_base_position + Vector3(0.35, -0.18, 0.0), 0.18)
+	tween.tween_callback(_end_sword_trail)
 	tween.tween_property(_sword, "position", base, 0.28) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_sword_pivot, "rotation:z", _sword_base_rotation.z, 0.28) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_sword_pivot, "position", _sword_base_position, 0.28)
 	await tween.finished
+
+
+## Starts sampling the blade as the down-stroke begins.
+func _begin_sword_trail() -> void:
+	_trail_active = true
+	if _sword_trail != null:
+		_sword_trail.start()
+
+
+## Stops sampling; the ribbon fades out on its own over `SwordTrail.LIFETIME`.
+func _end_sword_trail() -> void:
+	_trail_active = false
+	if _sword_trail != null:
+		_sword_trail.stop()
 
 
 ## Top-left that centres the lantern inside the drop zone.
